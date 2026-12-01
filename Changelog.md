@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- New edition deployment for `allyship-bystander` (bachelor thesis): dedicated branch published as a GitHub Pages subfolder; the fetch in the deploy workflow is guarded so builds keep passing if the branch is renamed or removed.
+
 ---
 
 ## [0.35.0] - 2026-11-25

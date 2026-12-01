@@ -36,11 +36,22 @@ jobs:
           touch public/.nojekyll
 
           # Edition subfolders: identical copies of index.html;
-          # the SPA config derives the mode from the URL path
-          mkdir -p public/simulation-lab
-          mkdir -p public/practice-edition
+          # the SPA config derives the mode from the URL path.
+          # simulation-lab and practice-edition are built from main,
+          # allyship-bystander from its own remote branch (fetched below).
+          mkdir -p public/simulation-lab public/practice-edition
           cp index.html public/simulation-lab/
           cp index.html public/practice-edition/
+
+          # Thesis edition: built from the allyship-bystander branch.
+          # The fetch is guarded so deploys keep working if the
+          # branch is ever renamed or removed.
+          git fetch origin +refs/heads/allyship-bystander:refs/remotes/origin/allyship-bystander || true
+          if git show-ref --verify --quiet refs/remotes/origin/allyship-bystander; then
+            mkdir -p public/allyship-bystander
+            git show origin/allyship-bystander:index.html > public/allyship-bystander/index.html
+          fi
+          touch public/.nojekyll
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
