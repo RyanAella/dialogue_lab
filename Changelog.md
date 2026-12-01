@@ -12,6 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - New edition deployment for `allyship-bystander` (bachelor thesis): dedicated branch published as a GitHub Pages subfolder; the fetch in the deploy workflow is guarded so builds keep passing if the branch is renamed or removed.
 
+### Changed
+- Edition detection is now injected at build time by the deploy workflow (edition marker script replacing the `<!-- DIALOGUE_LAB_DEPLOY -->` placeholder) instead of runtime URL path sniffing; new editions only require a workflow entry and an `EDITIONS` map entry.
+
 ---
 
 ## [0.35.0] - 2026-11-25

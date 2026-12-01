@@ -35,21 +35,25 @@ jobs:
           cp -r prompts public/
           touch public/.nojekyll
 
-          # Edition subfolders: identical copies of index.html;
-          # the SPA config derives the mode from the URL path.
-          # simulation-lab and practice-edition are built from main,
-          # allyship-bystander from its own remote branch (fetched below).
-          mkdir -p public/simulation-lab public/practice-edition
-          cp index.html public/simulation-lab/
-          cp index.html public/practice-edition/
+          # Edition subfolders: each copy gets a build-time edition marker
+          # injected in place of the <!-- DIALOGUE_LAB_DEPLOY --> placeholder.
+          inject_edition() {
+            mkdir -p "public/$2"
+            sed "s|<!-- DIALOGUE_LAB_DEPLOY -->|<script>window.DIALOGUE_LAB_DEPLOY={edition:'$1',basePath:'/dialogue_lab/'};</script>|" "$3" > "public/$2/index.html"
+          }
+
+          inject_edition full . index.html
+          inject_edition simulation-lab simulation-lab index.html
+          inject_edition practice-edition practice-edition index.html
 
           # Thesis edition: built from the allyship-bystander branch.
           # The fetch is guarded so deploys keep working if the
           # branch is ever renamed or removed.
           git fetch origin +refs/heads/allyship-bystander:refs/remotes/origin/allyship-bystander || true
           if git show-ref --verify --quiet refs/remotes/origin/allyship-bystander; then
-            mkdir -p public/allyship-bystander
-            git show origin/allyship-bystander:index.html > public/allyship-bystander/index.html
+            git show origin/allyship-bystander:index.html > thesis-index.html
+            inject_edition allyship-bystander allyship-bystander thesis-index.html
+            rm thesis-index.html
           fi
           touch public/.nojekyll
 
