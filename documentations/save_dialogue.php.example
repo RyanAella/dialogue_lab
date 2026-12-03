@@ -1,13 +1,19 @@
 <?php
 // save_dialogue.php
-// Endpoint for saving dialogue data for research
-// Saves each conversation as: {mode}_{scenario}_YYYY-MM-DD_HH-MM-SS.json
+// Endpoint for saving exercise data for research
+// Legacy: saves each dialogue as: {mode}_{scenario}_YYYY-MM-DD_HH-MM-SS.json
+// Unified exercise logging (see documentations/exercise-logging-schema.md):
+// one self-describing JSON record per completed exercise, branched on "type"
+// (simulation | transformation | allyship-study), plus the legacy dialogue
+// format for backward compatibility.
 //
 // DESIGN: Saving is open to all study participants (researcher token is
 // optional and only recorded as metadata). Reading/deleting server data
 // stays restricted: deletion requires the admin token (delete_dialogue.php),
 // reading server data does not exist as an endpoint at all.
 // Spam protection: mandatory Origin allowlist + file-based per-IP rate limit.
+
+date_default_timezone_set('Europe/Berlin');
 
 // =========================================================
 // 2. SECURITY: CORS / Origin allowlist
@@ -99,6 +105,151 @@ if ($data === null) {
     ]));
 }
 
+// =========================================================
+// UNIFIED EXERCISE BRANCHES (exercise-logging-schema.md)
+// All branches share the security layers above (origin allowlist,
+// rate limit, payload cap) and store one self-describing JSON file
+// per completed exercise. Feedback is always present, null when none
+// was given (control group, practice condition, failed LLM call).
+// =========================================================
+
+// --- helper: sanitize identifiers for file names -----------------
+function dl_sanitize_id($value) {
+    return preg_replace('/[^A-Za-z0-9\-_]/', '_', (string) $value);
+}
+
+// --- helper: shared metadata + storage ----------------------------
+function dl_save_exercise_record(array $data, $filename) {
+    $data['_uploadMetadata'] = [
+        'uploadedAt' => date('c'),
+        'token' => $_SERVER['HTTP_X_RESEARCHER_TOKEN'] ?? 'anonymous',
+        'origin' => $_SERVER['HTTP_ORIGIN'] ?? 'unknown',
+        'ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
+    ];
+    $full = __DIR__ . '/dialogue_logs/' . $filename;
+    if (file_put_contents($full, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) === false) {
+        http_response_code(500);
+        die(json_encode(['error' => 'Kann Daten nicht speichern']));
+    }
+    echo json_encode([
+        'success' => true,
+        'message' => 'Übungsdaten erfolgreich gespeichert',
+        'filename' => basename($full),
+        'savedAt' => date('c')
+    ]);
+    exit;
+}
+
+// --- type: simulation (multi-turn roleplay) -----------------------
+if (($data['type'] ?? '') === 'simulation') {
+    if (empty($data['exercise_id']) || empty($data['category'])) {
+        http_response_code(400);
+        die(json_encode(['error' => 'Fehlendes Pflichtfeld: exercise_id oder category']));
+    }
+    if (!isset($data['response']['messages']) || !is_array($data['response']['messages']) || count($data['response']['messages']) === 0) {
+        http_response_code(400);
+        die(json_encode(['error' => 'Ungültige Nachrichten-Historie.']));
+    }
+    $data['feedback'] = $data['feedback'] ?? null;
+    $exerciseId = dl_sanitize_id($data['exercise_id']);
+    $vpPart = empty($data['vp_id']) ? 'anon' : dl_sanitize_id($data['vp_id']);
+    dl_save_exercise_record($data, 'simulation_' . $exerciseId . '_' . $vpPart . '_' . date('Y-m-d_H-i-s') . '.json');
+}
+
+// --- type: transformation (rewriting exercises) --------------------
+if (($data['type'] ?? '') === 'transformation') {
+    if (empty($data['exercise_id']) || empty($data['category'])) {
+        http_response_code(400);
+        die(json_encode(['error' => 'Fehlendes Pflichtfeld: exercise_id oder category']));
+    }
+    // The (source, transformed) pair is the analysis object.
+    if (!isset($data['response']['source']) || !isset($data['response']['transformed'])) {
+        http_response_code(400);
+        die(json_encode(['error' => 'Fehlendes Pflichtfeld: response.source oder response.transformed']));
+    }
+    $data['feedback'] = $data['feedback'] ?? null;
+    $exerciseId = dl_sanitize_id($data['exercise_id']);
+    $vpPart = empty($data['vp_id']) ? 'anon' : dl_sanitize_id($data['vp_id']);
+    dl_save_exercise_record($data, 'transformation_' . $exerciseId . '_' . $vpPart . '_' . date('Y-m-d_H-i-s') . '.json');
+}
+
+// --- type: allyship-study (single-response study flow) --------------
+// One accumulating session file per participant: study_{vp_id}.json
+// Every completed situation is appended immediately (crash-safe), but
+// all records of one Vp live in the same file for easy analysis.
+if (($data['type'] ?? '') === 'allyship-study') {
+    $required = ['vp_id', 'situation_id', 'response'];
+    foreach ($required as $field) {
+        if (!isset($data[$field]) || trim((string) $data[$field]) === '') {
+            http_response_code(400);
+            die(json_encode(['error' => 'Fehlendes Pflichtfeld: ' . $field]));
+        }
+    }
+    $vpId = dl_sanitize_id($data['vp_id']);
+    $situationId = dl_sanitize_id($data['situation_id']);
+    $condition = in_array($data['condition'] ?? '', ['study', 'practice'], true)
+        ? $data['condition'] : 'unknown';
+
+    // The record for this single situation
+    $record = [
+        'situation_id' => $situationId,
+        'category' => $data['category'] ?? null,
+        'response' => (string) $data['response'],
+        // Evaluation may legitimately be null (practice condition or failed
+        // LLM call); keep it as an explicit marker for the analysis.
+        'evaluation' => $data['evaluation'] ?? null,
+        'timestamp' => $data['timestamp'] ?? date('c'),
+    ];
+
+    // Load the existing session file (or start a new one)
+    $sessionId = dl_sanitize_id($data['session_id'] ?? $vpId);
+    $sessionFile = __DIR__ . '/dialogue_logs/study_' . $sessionId . '.json';
+    $session = is_file($sessionFile)
+        ? (json_decode((string) file_get_contents($sessionFile), true) ?: [])
+        : [];
+    if (!isset($session['vp_id'])) {
+        $session = [
+            'vp_id' => $vpId,
+            'session_id' => $sessionId,
+            'condition' => $condition,
+            'condition_fallback' => (bool) ($data['condition_fallback'] ?? false),
+            'situation_order' => $data['situation_order'] ?? [],
+            'started_at' => date('c'),
+        ];
+        $session['records'] = [];
+    }
+
+    // Upsert: a re-posted situation replaces its earlier record instead
+    // of duplicating it (protects against double submits and retries).
+    $existingIndex = null;
+    foreach ($session['records'] as $i => $r) {
+        if (($r['situation_id'] ?? null) === $situationId) { $existingIndex = $i; break; }
+    }
+    if ($existingIndex !== null) {
+        $session['records'][$existingIndex] = $record;
+    } else {
+        $session['records'][] = $record;
+    }
+    $session['last_saved_at'] = date('c');
+
+    if (file_put_contents($sessionFile, json_encode($session, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX) === false) {
+        http_response_code(500);
+        die(json_encode(['error' => 'Kann Daten nicht speichern']));
+    }
+
+    echo json_encode([
+        'success' => true,
+        'message' => 'Studiendaten erfolgreich gespeichert',
+        'vp_id' => $vpId,
+        'situations_saved' => count($session['records']),
+        'savedAt' => date('c')
+    ]);
+    exit;
+}
+
+// =========================================================
+// LEGACY DIALOGUE FORMAT (unchanged, backward compatible)
+// =========================================================
 if (!isset($data['conversationId'])) {
     http_response_code(400);
     die(json_encode(['error' => 'Fehlende conversationId']));

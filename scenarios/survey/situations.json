@@ -1,0 +1,34 @@
+{
+  "situations": [
+    {
+      "id": "S01",
+      "category": "Unterbrechen",
+      "text": "Sie sind bei einem Grillabend im Garten von Freund*innen. Alle sitzen am Tisch und erzählen von vergangenen Urlauben. Ein Freund aus der Runde hat gerade ausführlich von seiner Radtour berichtet, ohne dass ihn jemand unterbrochen hat. Nun beginnt eine Freundin zu erzählen, wie sie sich auf einer Wanderung verlaufen hat. Nach wenigen Sätzen fällt ihr ein anderer Freund ins Wort und sagt, er übernehme mal die Kurzfassung. Er berichtet stattdessen von seinem eigenen Wanderurlaub, und die Runde wendet sich ihm zu. Ihre Freundin spricht nicht weiter, niemand kommt auf ihre Geschichte zurück. Sie sitzen mit am Tisch und beobachten die Situation."
+    },
+    {
+      "id": "S05",
+      "category": "Mansplaining / Kompetenzabsprache",
+      "text": "Sie sitzen vor Beginn einer Vorlesung mit anderen Studierenden im Hörsaal. Eine Kommilitonin, die das Tutorium zur Vorlesung leitet, erklärt einem Mitstudenten gerade eine Übungsaufgabe. Wenige Minuten zuvor hatte ein Kommilitone bereits ein Thema erläutert, ohne dass sich jemand eingemischt hatte. Nun mischt sich ein anderer Kommilitone ein und erklärt die Übungsaufgabe erneut. Die Tutorin sagt, sie leite das Tutorium und habe gerade selbst die Übungsaufgabe erklärt. Der Kommilitone erwidert, er erkläre es trotzdem noch einmal „einfacher“, und fährt fort. Die Umsitzenden hören ihm zu. Sie sitzen im Hörsaal und beobachten die Situation."
+    },
+    {
+      "id": "S09",
+      "category": "Rollenerwartungen / Stereotypisierung",
+      "text": "Sie planen mit Ihrem Freundeskreis eine Überraschungsfeier für eine gemeinsame Freundin. Beim Abendessen werden die Aufgaben verteilt. Ein Freund übernimmt die Verteilung: Er selbst kümmere sich um Musik und Getränke, ein anderer Mann bietet an, einen Raum zu organisieren. Zu einer Freundin sagt er, sie mache doch am liebsten Kuchen und Deko, das habe sie beim letzten Mal so schön gemacht. Ein weiterer Freund in der Runde, der beim letzten Mal ebenfalls gebacken hat, wird dafür nicht angesprochen. Somit sind alle Aufgaben verteilt. Die anderen stimmen zu und gehen zur Terminklärung über. Sie sitzen mit am Tisch und beobachten die Situation."
+    },
+    {
+      "id": "S12",
+      "category": "Herabsetzender Humor",
+      "text": "Sie warten in der Schlange einer Postfiliale. Einige Wartende, die sich nicht kennen, unterhalten sich über die Wartezeit. Ein Kunde am Schalter hat gerade mehrfach nachgefragt, welches Formular er brauche, niemand hat das kommentiert. Nun fragt eine Kundin am Nebenschalter ebenfalls nach dem richtigen Formular. Ein Mann in der Warteschlange sagt halblaut zu den anderen, die Damen und die Formulare, das sei wie mit dem Kartenlesen, aber das sage er nur aus Erfahrung. Einige schmunzeln, die Kundin am Schalter füllt weiter aus. Die Unterhaltung geht weiter. Sie stehen in der Warteschlange und beobachten die Situation."
+    },
+    {
+      "id": "S14",
+      "category": "Unsichtbarmachen von Leistung",
+      "text": "Sie sitzen in einem Seminar. In einer Diskussionsrunde sammelt die Gruppe Ideen für ein Projektthema. Eine Teilnehmerin schlägt vor, das Projekt an einem lokalen Beispiel durchzuführen. Die Diskussion geht ohne Bezug darauf weiter. Einige Minuten später bringt ein Teilnehmer denselben Vorschlag ein, mehrere nennen ihn gut, und er wird an die Tafel geschrieben. Die Teilnehmerin äußert, das sei genau ihr Vorschlag von vorhin gewesen. Der Mann erwidert, er habe es eben auf den Punkt gebracht, und die Runde macht weiter. Sie sitzen im Seminar und beobachten die Situation."
+    },
+    {
+      "id": "S16",
+      "category": "Erscheinungsbezogene Kommentare",
+      "text": "Sie sitzen in einem Regionalzug in Richtung eines Wandergebiets. Im Abteil unterhalten sich Fahrgäste, die sich nicht kennen, über ihre Wanderziele. Ein Mann in einfachen Turnschuhen hatte bereits erzählt, dass er zu einer bestimmten Hütte hinaufgehe, niemand hat das kommentiert. Nun sagt eine Frau, sie gehe zur selben Hütte. Ein anderer Mann sieht auf ihre Turnschuhe und sagt: „In dem Outfit?“. Die bunten Schuhe seien wohl eher was für den Laufsteg. Die anderen sehen kurz zu ihr und wenden sich dann wieder dem Fahrplan zu. Sie sitzen im selben Abteil und beobachten die Situation."
+    }
+  ]
+}

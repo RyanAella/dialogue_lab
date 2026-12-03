@@ -1,6 +1,6 @@
 import {API} from "../services/api.js";
 import { DataLogger } from "../services/dataLogger.js";
-import { APP_CONFIG, APP_MODES, EXERCISE_TYPES, UI_TEXTS, PROMPT_TEMPLATES } from "../core/config.js";
+import { APP_CONFIG, APP_MODES, EXERCISE_TYPES, UI_TEXTS, PROMPT_TEMPLATES } from "./config.js";
 import "../ui/windowHandlers.js";
 import {getProfilePool} from "../features/profiles.js";
 import {ScenarioService} from "../features/scenario.js";
@@ -8,7 +8,6 @@ import {UI} from "../ui/ui.js";
 import {Utils} from "../utils/utils.js";
 import { handleFeedback, closeFeedbackModal } from "../features/feedback.js";
 import { downloadCurrentTranscript } from "../features/export.js";
-import { STATE } from "../core/state.js";
 import { handleSend, handleNextExercise } from "../utils/messageHandlers.js";
 import { appendPartnerMessage, updateInputAndStatus, showBriefingError } from "../ui/uiHelpers.js";
 import { setupEventListeners } from "../utils/eventListeners.js";
@@ -22,8 +21,9 @@ import {
   switchToTransformationMode,
   initializeCurrentMode,
   restartTransformationExercise
-} from "../core/modeManager.js";
+} from "./modeManager.js";
 import { initResearcherMenu } from "../features/researcherMenu.js";
+import { startStudyFlow } from "../features/studyController.js";
 
 /**
  * @module App
@@ -41,6 +41,14 @@ async function startApp() {
   DataLogger.setBackendEndpoint(APP_CONFIG.DATALOGGER_BACKEND);
   DataLogger.setAutoUpload(true);
   DataLogger.init();
+
+  // Thesis edition: study flow instead of the regular lab UI
+  // TODO(test-only): remove the ?study=1 fallback before merging to main
+  if (window.DIALOGUE_LAB_CONFIG?.MODE === "allyship-only" ||
+      new URLSearchParams(window.location.search).has("study")) {
+    await startStudyFlow();
+    return;
+  }
 
   const exercisesLoaded = await loadExercises();
   if (!exercisesLoaded) {
