@@ -43,9 +43,7 @@ async function startApp() {
   DataLogger.init();
 
   // Thesis edition: study flow instead of the regular lab UI
-  // TODO(test-only): remove the ?study=1 fallback before merging to main
-  if (window.DIALOGUE_LAB_CONFIG?.MODE === "allyship-only" ||
-      new URLSearchParams(window.location.search).has("study")) {
+  if (window.DIALOGUE_LAB_CONFIG?.MODE === "allyship-only") {
     await startStudyFlow();
     return;
   }
