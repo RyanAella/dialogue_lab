@@ -10,10 +10,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- New edition deployment for `allyship-bystander` (bachelor thesis): dedicated branch published as a GitHub Pages subfolder; the fetch in the deploy workflow is guarded so builds keep passing if the branch is renamed or removed.
+- New edition deployment for `allyship-bystander` (bachelor thesis): dedicated branch published as a GitHub Pages subfolder; the fetch in the deployment workflow is guarded so builds keep passing if the branch is renamed or removed.
+- **Allyship study flow:** Welcome screen with a start button before the first situation; each situation is rendered on its own screen with an explicit continue button after the feedback; sticky progress bar visible on all screens; condition-specific completion texts (control group vs. study group).
+- **Session-based study logging:** One session file per run (`study_<vp_id>_<timestamp>.json`) containing vp id, condition, randomized situation order and one record per situation (response, feedback, Berlin local timestamps); the study branch of `save_dialogue.php` upserts the session file on every submit.
 
 ### Changed
-- Edition detection is now injected at build time by the deploy workflow (edition marker script replacing the `<!-- DIALOGUE_LAB_DEPLOY -->` placeholder) instead of runtime URL path sniffing; new editions only require a workflow entry and an `EDITIONS` map entry.
+- Edition detection is now injected at build time by the deployment workflow (edition marker script replacing the `<!-- DIALOGUE_LAB_DEPLOY -->` placeholder) instead of runtime URL path sniffing; new editions only require a workflow entry and an `EDITIONS` map entry.
+
+### Fixed
+
+- **Study screen scrolling:** Every new screen (including the feedback screen) now starts at the top of the main container instead of keeping the previous scroll position.
 
 ---
 

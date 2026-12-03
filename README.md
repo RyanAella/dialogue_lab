@@ -7,7 +7,7 @@
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![Web Speech API](https://img.shields.io/badge/Web_Speech_API-4285F4?style=flat-square&logo=googlechrome&logoColor=white)
+![Web Speech API](https://img.shields.io/badge/Web_Speech_API-4284F4?style=flat-square&logo=googlechrome&logoColor=white)
 
 ## 1. Das Projekt auf einen Blick
 
@@ -15,12 +15,14 @@ Das **Lab für Sozioinformatik: Simulation Lab** ist eine interaktive Web-Anwend
 
 ### Kernfunktionen & Modi
 
-Die Anwendung bietet zwei spezialisierte Trainingsumgebungen:
+Die Anwendung bietet spezialisierte Trainingsumgebungen:
 
 - **Interaktive Simulationen (Rollenspiel)**
   Tauche in realistische Gesprächsszenarien ein. Ein KI-Gegenüber reagiert dynamisch auf deine Eingaben, während ein optionaler **KI-Mentor** im Hintergrund wertvolles Feedback zu deiner Strategie gibt.
 - **Gezielte Übungen (Transformation)**
   Hier liegt der Fokus auf der Technik. Trainiere das Umformulieren von Vorwürfen in konstruktive Botschaften (z. B. Ich-Botschaften oder Positive Unterstellungen). Die KI erstellt nach Abschluss der Übungsreihe oder auf Wunsch eine umfassende Gesamtauswertung deiner Formulierungen.
+- **Allyship-Studie (Bachelor-Thesis)**
+  Eine separate Studienedition mit randomisierten Alltagssituationen, optionalem LLM-Feedback und anonymisiertem Session-Logging, die aus dem Branch `allyship-bystander` deployt wird (siehe Abschnitt 6).
 - **Visuelle Immersion:**
   Ein modulares **Avatar-System** generiert basierend auf Charakter-Pools dynamische Portraits. Durch das Layering von Kopf (mit automatischer Hautton-Erkennung), Kleidung, Haaren, Brillen und Headsets entstehen bei jedem Start abwechslungsreiche und passende Gesprächspartner.
 
@@ -28,8 +30,7 @@ Die Anwendung bietet zwei spezialisierte Trainingsumgebungen:
 
 - **Barrierefreie Eingabe:** Über das Mikrofon-Symbol können Antworten direkt eingesprochen werden (**Speech-to-Text**). Hinweis: Diese Funktion nutzt die native Web Speech API und wird aktuell von Chrome und Edge unterstützt (in Firefox technisch bedingt deaktiviert).
 - **Visuelles Feedback:** Ein animierter **Typing Indicator** (Schreib-Indikator) signalisiert dem Nutzer sofort, wenn die KI eine Antwort generiert, was die gefühlte Wartezeit verkürzt.
-- **Natürliches Sprachgefühl:** Dank integrierter **Sprachausgabe (TTS)** mit optimierter Betonung und automatischen Pausen bei Satzzeichen werden die Dialoge lebendig. E
-in globaler **Stop-Button** in der Sidebar erlaubt es, die Ausgabe jederzeit sofort abzubrechen. (Tipp: In Microsoft Edge klingen die Stimmen besonders menschlich!)
+- **Natürliches Sprachgefühl:** Dank integrierter **Sprachausgabe (TTS)** mit optimierter Betonung und automatischen Pausen bei Satzzeichen werden die Dialoge lebendig. Ein globaler **Stop-Button** in der Sidebar erlaubt es, die Ausgabe jederzeit sofort abzubrechen. (Tipp: In Microsoft Edge klingen die Stimmen besonders menschlich!)
 - **Fortschritt sichern:** Über den **Protokoll-Export** lässt sich der gesamte Gesprächsverlauf inklusive des ursprünglichen Briefings mit einem Klick als strukturierte Textdatei (`[Modus]_[Titel]_[Datum].txt`) speichern – ideal für die Nachbereitung oder zur Dokumentation von Lernfortschritten.
 - **Abwechslungsreiches Training:** Die Übungen im Transformations-Modus werden bei jedem Start automatisch zufällig angeordnet, um den Lerneffekt zu steigern und Wiederholungen interessanter zu gestalten.
 
@@ -40,32 +41,30 @@ Die Anwendung kombiniert ein statisches Frontend mit einem serverseitigen Proxy 
 - **Frontend**: Statische Website (HTML5, Tailwind CSS, Vanilla JavaScript), z.B. gehostet auf **GitHub Pages**.
 - **Architektur**: Modulare Struktur nach dem **Separation of Concerns** Prinzip. Klare Trennung zwischen UI-Steuerung, API-Kommunikation und Hilfsfunktionen.
 - **Backend-Proxy**: Ein kleines serverseitiges Skript (z.B. PHP `chat.php`) auf einem beliebigen Webserver/Hosting. Das ist notwendig, da API-Keys niemals im Client-Code (JavaScript) stehen dürfen.
-- **Modulares Grafik-System**: Die Darstellung der Partner erfolgt über einen "Avatar-Stack" (CSS Grid). Bilder werden zur Laufzeit kombiniert, um verschiedene Hauttöne, Accessoires und Animationen (Blinzeln, Mundbewegungen) darzustellen.
+- **Modulares Grafik-System**: Die Darstellung der Partner erfolgt über einen "Avatar-Stack" (CSS Grid). Bilder werden zur Laufzeit kombiniert, um verschiedene Hauttöne, Accessoires und Animationen (Blinzeln, Mundbewegung) darzustellen.
 - **Sicherheit (CORS)**: Der Proxy sollte nur Anfragen vom **Origin** akzeptieren, auf dem die Web-App läuft (z.B. `https://ryanaella.github.io`). Wichtig: **Origin = Schema + Domain**, nicht der Pfad (also nicht `.../dialogue_lab/`).
 - **Schnittstellen:** Nutzt die native **Web Speech API** für Audio-Ein- und Ausgabe (lokale/Browser-seitige Verarbeitung).
 - **Robuste Kommunikation**: Implementierung von `AbortController` zur Vermeidung von Race-Conditions bei API-Anfragen.
 
 ## 3. Repository-Dateistruktur
 
-### Kern-Module (`src/js/`)
+### Module (`src/js/`)
 
-| Modul             | Verantwortung                                                                              |
-| :---------------- | :----------------------------------------------------------------------------------------- |
-| **`app.js`**      | **Controller**: Orchestriert den Programmfluss und initialisiert die Services.             |
-| **`ui.js`**       | **View-Manager**: Verwaltet DOM-Elemente, Event-Listener und das Chat-Rendering.           |
-| **`avatar.js`**   | **Visuals**: Steuert das Multi-Layer-System, Animationen (Blinken) und Lippensynchronität. |
-| **`speech.js`**   | **Audio-Service**: Kapselt TTS (Sprachausgabe) und STT (Diktierfunktion).                  |
-| **`chat.js`**     | **State-Manager**: Hält die Gesprächshistorie und bereitet Transkripte vor.                |
-| **`scenario.js`** | **Data-Service**: Lädt Übungspools und verwaltet das aktive Szenario-State.                |
-| **`api.js`**      | **Network**: Handling der API-Anfragen mit integriertem Caching.                           |
-| **`utils.js`**    | **Helpers**: Statische Funktionen für Markdown-Parsing und Text-Bereinigung.               |
-| **`profiles.js`** | **Assets**: Konfiguration der Charakter-Pools und Grafik-Ebenen.                           |
+Die Codebase ist nach dem Modularisierungs-Umbau (v0.30.0) in fünf Bereichs-Ordner gegliedert:
+
+| Ordner           | Verantwortung                                                                                          |
+| :--------------- | :---------------------------------------------------------------------------------------------------- |
+| **`core/`**      | Anwendungs-Fundament: `app.js` (Controller), `config.js` (Runtime-Konfiguration), `state.js`, `modeManager.js`, `promptBuilder.js` (zentrale Prompt-Assemblierung). |
+| **`features/`**  | Fachmodule: `scenario.js`, `feedback.js`, `export.js`, `researcherMenu.js`, `studyController.js` (Studien-Flow der Allyship-Edition), `speech.js`, `avatar.js`, `chat.js`, `profiles.js`. |
+| **`services/`**  | Externe Integrationen: `api.js` (API-Requests inkl. Caching), `contentLoader.js`, `dataLogger.js` (Forschungsdaten-Logging inkl. Offline-Warteschlange). |
+| **`ui/`**        | UI-Komponenten: `ui.js`, `uiHelpers.js`, `windowHandlers.js`.                                          |
+| **`utils/`**     | Geteilte Hilfsfunktionen: `utils.js`, `dropdowns.js`, `eventListeners.js`, `messageHandlers.js`.       |
 
 ### Daten & Inhalte
 
 - `src/data/exercises.json`: Der zentrale Katalog aller verfügbaren Simulationen.
 - `scenarios/`: Markdown-ähnliche Szenario-Beschreibungen und GUI-Instruktionen.
-- `prompts/`: Unterordner für KI-Prompts (`system/`, `partner/`, `mentor/`).
+- `prompts/`: Unterordner für KI-Prompts (`system/`, `partner/`, `mentor/`, `trainer/`, `survey/`).
 
 ## 4. Szenarien und Konfiguration
 
@@ -136,7 +135,7 @@ Das Skript empfängt den Payload vom Frontend, fügt den Authorization-Header hi
 Gesprächsdaten können serverseitig gespeichert werden. Drei Endpoints (Vorlagen in `documentations/`):
 
 - `chat.php` (LLM-Proxy, siehe oben): Origin-Allowlist, Modell-Whitelist, Token-Cap, Rate-Limit.
-- `save_dialogue.php`: Speichert Gespräche aller Nutzer:innen (Origin-Pflicht, Rate-Limit); ein eventuelles Forscher-Token wird nur als Metadatum protokolliert.
+- `save_dialogue.php`: Speichert Gespräche aller Nutzer:innen (Origin-Pflicht, Rate-Limit); ein eventuelles Forscher-Token wird nur als Metadatum protokolliert. Im Studienbetrieb wird pro Durchlauf eine Session-Datei geführt und bei jedem Absenden aktualisiert.
 - `delete_dialogue.php`: Serverseitige Löschung (`count` / `delete_all`) nur mit separatem Admin-Token (`X-Admin-Token`-Header, Rate-Limit, Audit-Log).
 
 **Zwei-Token-Modell:** Der URL-Parameter `?token=...` schaltet ausschließlich das Forschenden-Menü (Export, Statistiken) frei. Die Server-Löschung erfordert den separaten Admin-Token, der niemals in URLs oder Links transportiert wird.
@@ -147,15 +146,18 @@ Gesprächsdaten können serverseitig gespeichert werden. Drei Endpoints (Vorlage
 2. **Proxy:** `chat.php` auf einem Webserver mit HTTPS-Support ablegen.
 3. **Konfiguration:** Die `PROXY_URL` in `src/js/core/config.js` an den Pfad deines Proxy-Skripts anpassen.
 
-### Editions über URL-Pfade (Single-Branch)
+### Editions über Build-Time-Injection (Single-Branch-Deploy)
 
-Das Deployment läuft ausschließlich über den `main`-Branch. Die Anwendung existiert als eine einzige `index.html`, die ihren Modus zur Laufzeit aus der URL ableitet:
+Das Deployment läuft über den `main`-Branch. Die Edition einer ausgelieferten `index.html` wird nicht mehr zur Laufzeit aus der URL abgeleitet, sondern **beim Build injiziert**: Der Workflow (`.github/workflows/deploy.yml`) ersetzt den Marker-Kommentar `<!-- DIALOGUE_LAB_DEPLOY -->` in `index.html` per `sed` durch ein `window.DIALOGUE_LAB_DEPLOY = { edition, basePath }`-Script. Die `index.html` liest Edition und `BASE_PATH` aus einer `EDITIONS`-Map (ohne Marker gilt lokal der Full Mode). Neue Edition erfordert daher zwei Einträge: einen Block in der `deploy.yml` und einen Eintrag in der `EDITIONS`-Map.
+
+Die ausgelieferten Editionen:
 
 - **Vollversion:** `https://ryanaella.github.io/dialogue_lab/`
 - **Nur Simulation:** `https://ryanaella.github.io/dialogue_lab/simulation-lab/`
 - **Nur Transformation:** `https://ryanaella.github.io/dialogue_lab/practice-edition/`
+- **Allyship-Studie (Bachelor-Thesis):** `https://ryanaella.github.io/dialogue_lab/allyship-bystander/`
 
-Der Workflow (`.github/workflows/deploy.yml`) legt die Unterordner `simulation-lab/` und `practice-edition/` mit identischen Kopien der `index.html` als Deploy-Artefakt an. Die Edition-Konfiguration (`window.DIALOGUE_LAB_CONFIG`) wird beim Seitenaufruf aus `location.pathname` berechnet — derselbe Code, andere URL, anderer Modus.
+Die Thesis-Edition wird nicht aus `main` gebaut, sondern aus dem Branch `allyship-bystander`: Der Workflow fetched den Branch per abgesichertem `git fetch` und legt ihn als Unterordner `/allyship-bystander/` im Deploy-Artefakt ab. Der Deploy triggert weiterhin ausschließlich auf `main` (oder `workflow_dispatch`) – Änderungen am Thesis-Branch gehen also erst mit dem nächsten main-Push live.
 
 Ehemalige Produkt-Branches (`simulation-lab`, `practice-edition`) sind obsolet.
 
@@ -182,7 +184,7 @@ Neue Avatare müssen im Ordner `src/assets/Character/` abgelegt werden. Achte au
 
 ---
 
-_Hinweis: Ein Klick auf „Neustart“ setzt die Anwendung zurück und löscht den aktuellen Chatverlauf aus dem Arbeitsspeicher des Browsers._
+_Hinweis: Ein Klick auf „Neustart" setzt die Anwendung zurück und löscht den aktuellen Chatverlauf aus dem Arbeitsspeicher des Browsers._
 
 ---
 
@@ -194,20 +196,20 @@ The **Socio-Informatics Lab: Dialogue Lab** is an interactive web application th
 
 ### Core Functions & Modes
 
-The application offers two specialized training environments:
+The application offers specialized training environments:
 
 - **Interactive Simulations (Roleplay):** Immerse yourself in realistic conversation scenarios. An AI counterpart reacts dynamically to your input, while an optional **AI Mentor** provides valuable background feedback on your strategy.
 - **Targeted Exercises (Transformation):** This mode focuses on technique. Practice rephrasing accusations into constructive messages (e.g., "I-statements" or positive assumptions). The AI generates a comprehensive overall evaluation of your phrasing after the exercise series is completed or upon request.
+- **Allyship Study (Bachelor Thesis):** A separate study edition with randomized everyday situations, optional LLM feedback and anonymized session logging, deployed from the `allyship-bystander` branch (see section 6).
 - **Visual Immersion:** A modular **Avatar System** generates dynamic portraits based on character pools. By layering heads (with automatic skin tone detection), clothing, hair, glasses, and headsets, varied and appropriate conversation partners are created each time you start.
 
 ### User Experience Highlights
 
 - **Accessible Input:** Responses can be spoken directly using the microphone icon (**Speech-to-Text**). Note: This feature uses the browser's native Web Speech API and is currently supported by Chrome and Edge (disabled in Firefox due to missing browser support).
 - **Visual Feedback:** An animated **typing indicator** signals when the AI is generating a response, enhancing the interactive feel.
-- **Natural Speech Flow:** Integrated **Text-to-Speech (TTS)** with context-aware rate and pitch modulation creates lifelike dialogues. Optimized for Microsoft Edge (Neural Voices).
+- **Natural Speech Flow:** Integrated **Text-to-Speech (TTS)** with context-aware rate and pitch modulation creates lifelike dialogues. A global **stop button** in the sidebar allows aborting the output at any time. Optimized for Microsoft Edge (Neural Voices).
 - **Track Your Progress:** Use the **Transcript Export** feature to save the entire conversation history, including the briefing, as a structured text file (`[Mode]_[Title]_[Date].txt`) with a single click—perfect for review or documenting learning progress.
-- **Varied Training:** Exercises in transformation mode are automatically randomized upon every start to enhance the learning effect and keep repetitions eng
-aging.
+- **Varied Training:** Exercises in transformation mode are automatically randomized upon every start to enhance the learning effect and keep repetitions engaging.
 
 ## 2. Technical Architecture
 
@@ -223,26 +225,23 @@ The application combines a static frontend with a server-side proxy (for API key
 
 ## 3. Repository File Structure
 
-### Core Modules (`src/js/`)
+### Modules (`src/js/`)
 
-| Module                                                          | Responsibility                                                                        |
-|:----------------------------------------------------------------|:--------------------------------------------------------------------------------------|
-| **`app.js`**                                                    | **Controller**: Orchestrates the application flow and initializes services.           |
-| **`ui.js`**                                                     | **View-Manager**: Manages DOM elements, event listeners, and chat rendering.          |
-| **`avatar.js`**                                                 | **Visuals**: Controls the multi-layer system, animations (blinking), and lip-syncing. |
-| **`speech.js`**                                                 | **Audio-Service**: Encapsulates TTS (Speech Output) and STT (Dictation).              |
-| **`chat.js`**                                                   | **State-Mana                                                                          |
-| ger**: Maintains conversation history and prepares transcripts. |                                                                                       |
-| **`scenario.js`**                                               | **Data-Service**: Loads exercise pools and manages the active scenario state.         |
-| **`api.js`**                                                    | **Network**: Handles API requests with integrated caching.                            |
-| **`utils.js`**                                                  | **Helpers**: Static functions for markdown parsing and text cleaning.                 |
-| **`profiles.js`**                                               | **Assets**: Configuration of character pools and graphic layers.                      |
+Since the modularization rework (v0.30.0), the codebase is organized into five area folders:
+
+| Folder           | Responsibility                                                                                          |
+| :--------------- | :---------------------------------------------------------------------------------------------------- |
+| **`core/`**      | Application foundation: `app.js` (controller), `config.js` (runtime configuration), `state.js`, `modeManager.js`, `promptBuilder.js` (central prompt assembly). |
+| **`features/`**  | Domain modules: `scenario.js`, `feedback.js`, `export.js`, `researcherMenu.js`, `studyController.js` (study flow of the allyship edition), `speech.js`, `avatar.js`, `chat.js`, `profiles.js`. |
+| **`services/`**  | External integrations: `api.js` (API requests including caching), `contentLoader.js`, `dataLogger.js` (research data logging including offline queue). |
+| **`ui/`**        | UI components: `ui.js`, `uiHelpers.js`, `windowHandlers.js`.                                           |
+| **`utils/`**     | Shared helpers: `utils.js`, `dropdowns.js`, `eventListeners.js`, `messageHandlers.js`.               |
 
 ### Data & Content
 
 - `src/data/exercises.json`: The central catalog of all available simulations.
 - `scenarios/`: Markdown-like scenario descriptions and GUI instructions.
-- `prompts/`: Subfolders for AI prompts (`system/`, `partner/`, `mentor/`).
+- `prompts/`: Subfolders for AI prompts (`system/`, `partner/`, `mentor/`, `trainer/`, `survey/`).
 
 > **Note:** A server-side proxy script like `chat.php` is **not necessarily part of this repository**. It can be stored separately on the server to ensure no secrets are committed to the repo.
 
@@ -286,8 +285,7 @@ partner_prompt: reporting_partner_prompt
 mentor_prompt: reporting_mentor_prompt
 
 ### GUI INSTRUCTION ###
-Here follows the briefing shown to the user before starti
-ng...
+Here follows the briefing shown to the user before starting...
 ```
 
 **Variant B: Transformations (Exercise Mode)**
@@ -310,14 +308,14 @@ Communication is handled via a PHP proxy to keep the API key secure.
 
 ### 5.2 Reference Implementation (`chat.php`)
 
-The script receives the payload from the frontend, adds the Authorization header, and forwards the request to OpenAI. (A template is located in the documentation folder).
+The script receives the payload from the frontend, adds the Authorization header, and forwards it to OpenAI. (A template is located in the documentation folder).
 
 ### 5.3 Research Data Backend
 
 Conversation data can be stored server-side. Three endpoints (templates in `documentations/`):
 
 - `chat.php` (LLM proxy, see above): origin allowlist, model whitelist, token cap, rate limit.
-- `save_dialogue.php`: stores conversations from all users (mandatory origin check, rate limit); an optional researcher token is only recorded as metadata.
+- `save_dialogue.php`: stores conversations from all users (mandatory origin check, rate limit); an optional researcher token is only recorded as metadata. In study mode, one session file is maintained per run and updated on every submit.
 - `delete_dialogue.php`: server-side deletion (`count` / `delete_all`) only with a separate admin token (`X-Admin-Token` header, rate limit, audit log).
 
 **Two-token model:** The URL parameter `?token=...` only unlocks the researcher menu (export, statistics). Server-side deletion requires the separate admin token, which is never transported in URLs or links.
@@ -328,15 +326,18 @@ Conversation data can be stored server-side. Three endpoints (templates in `docu
 2.  **Proxy:** Place `chat.php` on a web server with HTTPS support.
 3.  **Configuration:** Update the `PROXY_URL` in `src/js/core/config.js` to the path of your proxy script.
 
-### Editions via URL Paths (Single Branch)
+### Editions via Build-Time Injection (Single-Branch Deploy)
 
-Deployment runs exclusively from the `main` branch. The application is a single `index.html` that derives its mode from the URL at runtime:
+Deployment runs from the `main` branch. The edition of a deployed `index.html` is no longer derived from the URL at runtime, but **injected at build time**: The workflow (`.github/workflows/deploy.yml`) replaces the `<!-- DIALOGUE_LAB_DEPLOY -->` marker comment in `index.html` via `sed` with a `window.DIALOGUE_LAB_DEPLOY = { edition, basePath }` script. The `index.html` reads the edition and `BASE_PATH` from an `EDITIONS` map (without the marker, full mode applies locally). Adding a new edition therefore requires two entries: a block in `deploy.yml` and an entry in the `EDITIONS` map.
+
+The deployed editions:
 
 - **Full version:** `https://ryanaella.github.io/dialogue_lab/`
 - **Simulation only:** `https://ryanaella.github.io/dialogue_lab/simulation-lab/`
 - **Transformation only:** `https://ryanaella.github.io/dialogue_lab/practice-edition/`
+- **Allyship Study (Bachelor Thesis):** `https://ryanaella.github.io/dialogue_lab/allyship-bystander/`
 
-The workflow (`.github/workflows/deploy.yml`) creates the `simulation-lab/` and `practice-edition/` subfolders with identical copies of `index.html` in the deploy artifact. The edition configuration (`window.DIALOGUE_LAB_CONFIG`) is computed from `location.pathname` on page load — same code, different URL, different mode.
+The thesis edition is not built from `main` but from the `allyship-bystander` branch: The workflow fetches the branch via a guarded `git fetch` and places it as the `/allyship-bystander/` subfolder in the deploy artifact. Deploys still trigger exclusively on `main` (or `workflow_dispatch`) — changes on the thesis branch only go live with the next push to `main`.
 
 The former product branches (`simulation-lab`, `practice-edition`) are obsolete.
 
