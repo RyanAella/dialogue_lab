@@ -25,6 +25,7 @@ Kurze Nachschlage-Referenz für den Git-Workflow in diesem Repo. Ziel: nicht mer
   git branch -D <name>              # lokal (falls vorhanden)
   ```
 - Die früheren Produkt-Branches (`simulation-lab`, `practice-edition`) sind **obsolet** und werden nicht mehr gepflegt. Keine neuen Branches dieser Art anlegen.
+- Instrumenten-Freezes (z. B. der Bachelor-Thesis) werden **ausschließlich über Release-Tags** auf `main` dokumentiert, nicht über dauerhafte Branches. Der eingefrorene Studienstand ist der jeweils getaggte Commit.
 
 ### Pull Requests: wann sinnvoll?
 
@@ -45,8 +46,8 @@ Das Repo speichert LF und checkt auf Windows nativ aus (`.gitattributes`, `* tex
 Das Changelog heißt hier **`Changelog.md`** (Großbuchstabe C) und wird **kontinuierlich** gepflegt, nicht erst beim Release:
 
 - Jeder Merge auf `main` ergänzt seinen Eintrag sofort unter der Überschrift `## [Unreleased]` (mit `### Added` / `### Changed` / `### Fixed` / `### Removed` darunter) – solange die Änderung noch frisch ist.
-- Die Versionsnummer entsteht **erst beim Release** – vorher steht einfach `## [Unreleased]` oben.
-- Derzeit gibt es noch keinen `## [Unreleased]`-Block im Changelog; der nächste Merge legt ihn oben (unter der Intro-Zeile) an.
+- Die Versionsnummer entsteht **erst beim Release** – vorher steht einfach `## [Unreleased]` oben. 
+- Der Unreleased-Block steht dauerhaft oben und wird bei jedem Merge ergänzt.
 
 Die in der App angezeigte Version bleibt davon unberührt: Das Deploy-Skript liest beim Build die erste *numerische* Version aus dem Changelog (`## [X.Y.Z]`) und überspringt `[Unreleased]` automatisch. Die App zeigt also immer die zuletzt *releasede* Version – erst beim Release wandert die Anzeige hoch.
 
@@ -77,7 +78,7 @@ Nach dem Release zeigt `git diff vVorherige vX.Y.Z` sofort, was in der Version g
 Bei jedem Push auf `main` läuft der Workflow **Deploy** (`.github/workflows/deploy.yml`) in zwei Schritten:
 
 1. **JS-Syntax-Check:** alle Module unter `src/js` werden mit `node --check` geparst. Vorsicht bei ES-Modul-Syntax (Import/Export): Der Check schlägt fehl, wenn ein Modul nicht geparst werden kann – das fängt kaputte Builds, bevor sie live gehen.
-2. **Deployment:** Das Build-Artefakt (`index.html`, `src/`, `scenarios/`, `prompts/`) wird automatisch nach GitHub Pages veröffentlicht.
+2. **Deployment:** Das Build-Artefakt (`index.html`, `src/`, `scenarios/`, `prompts/`) wird automatisch nach GitHub Pages veröffentlicht. Dabei werden vier Editions-Unterordner (`/`, `/simulation-lab/`, `/practice-edition/`, `/allyship-bystander/`) aus derselben `index.html` mit injiziertem Edition-Marker erzeugt (Details siehe README, Abschnitt 6).
 
 Es gibt hier keinen separaten Validate-Workflow – deswegen gilt: **App nach dem Merge im Browser testen**, rotes Deploy = sofort fixen.
 
@@ -89,4 +90,4 @@ Der Release-Ablauf oben als ein Befehl (einmalig pro Rechner einrichten, gilt da
 git config --global alias.release '!f() { v=$(grep -m1 -oP "^## \[\K[0-9.]+" Changelog.md) && git add Changelog.md && git commit -m "See Changelog - Version $v" && git tag -a "v$v" -m "Release $v" && git push origin main && git push origin "v$v"; }; f'
 ```
 
-Danach: `## [Unreleased]` in `## [X.Y.Z] - Datum` umbenennen, dann `git release`. Der Alias liest die oberste *numerische* Version aus dem Changelog und macht Commit, Tag und beide Pushes automatisch. (Mit `## [Unreleased]` oben findet er keine Nummer – das Umbenennen ist bewusst der manuelle Schritt, weil die neue Versionsnummer ja festgelegt werden muss.)
+Danach: `## [Unreleased]` in `## [X.Y.Z] - Datum` umbenennen, dann `git release`. Der Alias liest die erste numerische Version aus dem Changelog und macht Commit, Tag und beide Pushes automatisch. (Mit `## [Unreleased]` oben findet er keine Nummer – das Umbenennen ist bewusst der manuelle Schritt, weil die neue Versionsnummer ja festgelegt werden muss.)

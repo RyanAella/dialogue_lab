@@ -157,7 +157,7 @@ Die ausgelieferten Editionen:
 - **Nur Transformation:** `https://ryanaella.github.io/dialogue_lab/practice-edition/`
 - **Allyship-Studie (Bachelor-Thesis):** `https://ryanaella.github.io/dialogue_lab/allyship-bystander/`
 
-Die Thesis-Edition wird nicht aus `main` gebaut, sondern aus dem Branch `allyship-bystander`: Der Workflow fetched den Branch per abgesichertem `git fetch` und legt ihn als Unterordner `/allyship-bystander/` im Deploy-Artefakt ab. Der Deploy triggert weiterhin ausschließlich auf `main` (oder `workflow_dispatch`) – Änderungen am Thesis-Branch gehen also erst mit dem nächsten main-Push live.
+Alle vier Editionen werden aus derselben `index.html` des `main`-Branches gebaut. Der Branch `allyship-bystander` bleibt der Arbeits- und Freeze-Zweig der Thesis: Änderungen werden dort entwickelt und gehen per Merge nach `main` – und damit mit dem nächsten Deploy live.
 
 Ehemalige Produkt-Branches (`simulation-lab`, `practice-edition`) sind obsolet.
 
@@ -337,7 +337,7 @@ The deployed editions:
 - **Transformation only:** `https://ryanaella.github.io/dialogue_lab/practice-edition/`
 - **Allyship Study (Bachelor Thesis):** `https://ryanaella.github.io/dialogue_lab/allyship-bystander/`
 
-The thesis edition is not built from `main` but from the `allyship-bystander` branch: The workflow fetches the branch via a guarded `git fetch` and places it as the `/allyship-bystander/` subfolder in the deploy artifact. Deploys still trigger exclusively on `main` (or `workflow_dispatch`) — changes on the thesis branch only go live with the next push to `main`.
+All four editions are built from the same index.html on the main branch. The allyship-bystander branch remains the thesis working and freeze branch: changes are developed there and merged into main, going live with the next deploy.
 
 The former product branches (`simulation-lab`, `practice-edition`) are obsolete.
 
