@@ -45,17 +45,7 @@ jobs:
           inject_edition full . index.html
           inject_edition simulation-lab simulation-lab index.html
           inject_edition practice-edition practice-edition index.html
-
-          # Thesis edition: built from the allyship-bystander branch.
-          # The fetch is guarded so deploys keep working if the
-          # branch is ever renamed or removed.
-          git fetch origin +refs/heads/allyship-bystander:refs/remotes/origin/allyship-bystander || true
-          if git show-ref --verify --quiet refs/remotes/origin/allyship-bystander; then
-            git show origin/allyship-bystander:index.html > thesis-index.html
-            inject_edition allyship-bystander allyship-bystander thesis-index.html
-            rm thesis-index.html
-          fi
-          touch public/.nojekyll
+          inject_edition allyship-bystander allyship-bystander index.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
