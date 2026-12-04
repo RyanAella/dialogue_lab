@@ -12,10 +12,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Allyship study flow:** Welcome screen with a start button before the first situation; each situation is rendered on its own screen with an explicit continue button after the feedback; sticky progress bar visible on all screens; condition-specific completion texts (control group vs. study group).
 - **Session-based study logging:** One session file per run (`study_<vp_id>_<timestamp>.json`) containing vp id, condition, randomized situation order and one record per situation (response, feedback, Berlin local timestamps); the study branch of `save_dialogue.php` upserts the session file on every submit.
+- **Control group knowledge quiz:** The `practice` condition now runs a 12-question general knowledge quiz (fixed order per instrument specification, wording taken verbatim from the quiz specification) instead of the allyship situations; questions are loaded from `scenarios/survey/knowledge_questions.json`, logged with the same session envelope (category "Wissensfrage").
+- **No-feedback experimental condition:** New condition `study-nofeedback` runs the same allyship situations without LLM feedback (own completion text), isolating the feedback effect against the `study` condition; the experimental group now covers two conditions, the control group one.
 
 ### Changed
 - Edition detection is now injected at build time by the deployment workflow (edition marker script replacing the `<!-- DIALOGUE_LAB_DEPLOY -->` placeholder) instead of runtime URL path sniffing; new editions only require a workflow entry and an `EDITIONS` map entry.
-- **Deployment:** The `allyship-bystander` edition is now built directly from `main` (like all other editions) instead of fetching the thesis branch during the build; thesis changes go live with the merge to `main`. The branch itself remains the thesis working and freeze branch.
+- **Deployment:** The `allyship-bystander` edition is now built directly from `main` (like all other editions) instead of fetching the thesis branch during the build; thesis changes go live with the merge to `main`. The thesis branch has been removed; instrument freezes are documented via release tags on `main`.
 
 ### Fixed
 
@@ -136,7 +138,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Mode Selection Refactoring**: Simplified mode dropdown to only show **Simulation** and **Transformation** modes (removed Roleplay mode).
 - **Mode Management Enhancement**: Added `APP_MODES.SIMULATION` constant and implemented `switchToSimulationMode()` function for proper mode switching.
 - **Event Listener Updates**: Modified mode change event listener to explicitly handle simulation mode and route to the correct mode switcher.
-- **UI Mode Badge**: Updated `setModeBadge()` to dynamically use the current mode for badge configuration.
+- **UI Mode Badge**: `setModeBadge()` dynamically uses the current mode for badge configuration.
 - **Initial State**: Changed default mode from `ROLEPLAY` to `SIMULATION` in `STATE.currentMode`.
 
 ## [0.31.0] - 2026-08-11
@@ -404,7 +406,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **UI Componentization**: Refactored the monolithic `appendMessage` function in `ui.js` into specialized private methods (`_createAvatar`, `_createMessageBody`) for better maintainability.
 - **Race Condition Protection**: Integrated `AbortController` into the API layer to automatically cancel stale requests when new ones are initiated.
 - **Initialization Flow**: Decoupled application startup in `app.js` by separating concerns into `startApp`, `setupEventListeners`, and `initializeCurrentMode`.
-- **Automatic DOM Binding**: Replaced manual element selection with a programmatic `_bindElements` helper in `ui.js` to reduce boilerplate code.
+- **Automatic DOM Binding**: Replaced manual element selection with a programmatic `_bindElements` helper in `ui.js` to reduce boilerplate.
 
 ### Fixed
 
@@ -447,7 +449,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - **UI Feedback**: Added pulsing animation and color changes for the microphone icon to indicate active listening states.
-- **Input Control Synchronization**: Updated UI logic to ensure the microphone button's state is correctly managed across different app modes and loading states.
+- **Input Control Synchronization**: Updated UI logic to ensure the microphone button's state is correctly managed across all app modes and loading states.
 
 ---
 
@@ -506,7 +508,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- **UI Reference Error**: Fixed a `ReferenceError` in `ui.js` where the function `renderBoldMarkdownWithLineBreaks` was called without the `Utils` module being correctly imported or referenced.
+- **UI Reference Error**: Fixed a `ReferenceError` in `ui.js` where the function `renderBoldMarkdownWithLineBreaks` was called without the Utils module being correctly imported or referenced.
 
 ---
 
@@ -534,7 +536,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Exercise Mode UX:** Resolved an issue where the input field and send button remained deactivated after the first exercise interaction.
 - **UI State Logic:** Improved the flow in Exercise mode; the input field now stays disabled while exercise actions (Revise, Next Statement, Restart) are visible to prevent conflicting inputs.
-- **Error Recovery:** Added logic to re-enable the input field specifically after API errors to allow users to retry their submission.
+- **Error Recovery:** Added logic to re-enable the input field specifically after API errors to allow the user to retry their submission.
 
 ### Added
 
@@ -575,8 +577,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 
 - **Modular Architecture:** Split the monolithic `app.js` into specialized, namespaced modules: `api.js` (communication), `ui.js` (DOM/View), and `utils.js` (parsing/logic helpers) to improve maintainability and code clarity.
-- **Centralized State Management:** Introduced a global `STATE` object in `app.js` to encapsulate chat history, configuration, and exercise progress, providing a "single source of truth" for the application.
-- **Unified Initialization Helper:** Added `prepareModeSwitch` to standardize UI resets (clearing chat, scrolling to top, visibility toggles) when switching between modes.
+- **Centralized State Management:** Introduced a global `STATE` object in `app.js` to encapsulate chat history, configuration, and exercise progress, providing a "single source of truth".
+- **Unified Initialization Helper:** Introduced `prepareModeSwitch` to standardize UI resets (clearing chat, scrolling to top, visibility toggles) when switching between modes.
 
 ### Changed
 
@@ -625,7 +627,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Centralized Exercise Configuration:** `exercises.json` now serves as the single source of truth for all exercise types (Transformation and Simulation), replacing `scenarios/index.json` and `scenarios/ich_botschaft_mode.json`.
 - **Dedicated Folder Structure for Transformation Exercises:** Introduced `scenarios/transformations/` for content files (e.g., `ich_botschaft_statements.txt`, `ich_botschaft_instructions.txt`) and `prompts/trainers/` for feedback prompts (e.g., `ich_botschaft_trainer.txt`).
 - **Generic Transformation Mode Function:** Implemented `switchToTransformationMode` to handle all transformation-based exercises dynamically, making it easier to add new exercise types.
-- **Unified Input UI Control:** Added `updateInputUI` helper function for consistent styling and state management of input elements across different modes and error states.
+- **Unified Input UI Control:** Added `updateInputUI` helper function for consistent styling and state management of input elements across all modes and error states.
 - **Modal-Sidebar Interaction:** Implemented logic to automatically close the mobile sidebar when a modal (feedback or reset) is opened, improving UX on smaller screens.
 
 ### Changed
@@ -633,7 +635,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Removed Redundant Configuration Files:** `scenarios/index.json` and `scenarios/ich_botschaft_mode.json` have been removed, as their functionality is now integrated into `exercises.json`.
 - **Consistent Prompt Management:** Prompt references are now exclusively managed via `META` blocks in content files (e.g., `trainer_prompt` for transformation exercises), removing direct file paths from `exercises.json`.
 - **Dynamic Exercise Titles:** Exercise titles are now dynamically loaded from `META` blocks in instruction/scenario files, removing redundant title fields from `exercises.json`.
-- **Improved Text Rendering:** Implemented consistent use of `white-space: pre-wrap` for rendering text from `.txt` files and simplified rendering functions (`appendText`, `renderBoldMarkdownWithLineBreaks`) to avoid double line breaks and ensure accurate display of content.
+- **Improved Text Rendering:** Implemented consistent use of `white-space: pre-wrap` for rendering text from `.txt` files and simplified rendering functions (`appendText`, `renderBoldMarkdownWithLineBreaks`) to avoid double line breaks and ensure accurate display.
 - **Updated I-Message Content:** The content of `scenarios/transformations/ich_botschaft_instructions.txt` and `prompts/trainers/ich_botschaft_trainer.txt` has been updated for clarity, improved formatting, and adherence to the new `pre-wrap` rendering.
 - **Refactored Mobile Menu Logic:** Simplified `toggleMobileMenu` function for clearer behavior and removed redundant scroll-locking commands.
 
@@ -642,11 +644,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Critical Bug: Double Reading of Response Body:** Corrected the `loadIchBotschaftStatements` function to prevent double reading of `response.text()`, which caused script errors.
 - **Initialization Race Condition:** Resolved a race condition in `DOMContentLoaded` and `startApp` that caused "Configuration for I-Messages not found" errors by ensuring `exercises.json` is fully loaded before attempting to switch modes.
 - **Robust Error Handling:** Removed hardcoded fallback values for scenario files and prompts in `app.js`. The application now displays explicit, user-friendly error messages and disables input if configurations or content files are missing or invalid, preventing interaction with an incomplete state.
-- **UI State Consistency on Error:** Ensured that input fields remain disabled and error messages are prominently visible when loading fails, providing clear feedback to the user.
+- **UI State Consistency on Error:** Ensured that input fields remain disabled and error messages are prominently visible when loading fails, providing clear feedback to users.
 - **Syntax Errors:** Corrected various syntax errors and `this` references in `app.js` related to the `updateInputUI` helper function and the `switchToTransformationMode` function.
 - **Z-Index Overlap:** Adjusted `z-index` values in `index.html` for modals, sidebar, and overlays to ensure correct visual layering.
 - **`closeMobileMenuIfOpen` Scope:** Ensured `closeMobileMenuIfOpen` is defined in the global scope to be accessible by modal functions, resolving `ReferenceError`.
-- **Enhanced API Error Reporting:** Updated `callChatApi` to provide detailed error logs including HTTP status and response text for better debugging.
+- **Enhanced API Reporting:** Updated `callChatApi` to provide detailed error logs including HTTP status and response text for better debugging.
 
 ---
 
@@ -684,7 +686,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Visual Avatars:** Integrated `grafik.png` as a profile picture for female dialogue partners to enhance visual immersion.
 - **Portrait Format Styling:** Implemented a new portrait-style avatar (rectangular with rounded corners) for female roles, while keeping standard roles circular for visual distinction.
-- **Gender-Based UI Logic:** Added automatic detection for female roles using the "-in" suffix to dynamically switch between avatar styles.
+- **Gender-Based UI Logic:** Added automatic detection of female roles using the "-in" suffix to dynamically switch between avatar styles.
 
 ---
 
@@ -712,7 +714,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Dynamic Scenario Loading:** Scenarios are now dynamically loaded from external text files, enabling easy addition of new training cases without changing the core logic.
 - **AI Partner Simulation:** Integrated GPT-4o to provide high-quality, realistic, and sometimes defensive dialogue partners to simulate challenging leadership situations.
 - **AI Mentor Analysis:** Added a comprehensive feedback system. The AI Mentor analyzes the conversation transcript based on specific communication phases and provides actionable advice.
-- **Transcript Export:** Users can now download their complete conversation history along with the Mentor's feedback as a text file for documentation and further study.
+- **Transcript Export:** Users can download their complete conversation history along with the Mentor's feedback as a text file for documentation and further study.
 - **Session Management:** Added a reset functionality to clear current progress and switch between different training scenarios seamlessly.
 
 ### Changed
@@ -724,12 +726,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [0.2.0] - 2026-03-31
 
 ### Added
-
 - Responsive subtitle texts that adapt to screen width (Desktop vs. Mobile).
 - Automatically collapse the briefing on initial page load for a better overview.
 
 ### Changed
-
 - Improved focus management: The input field automatically regains focus after sending a message.
 - Optimized Mobile UX: The sidebar now closes automatically once a scenario is selected.
 - Refined role detection logic: Better handling of German grammar patterns (e.g., converting dative plural forms like "Mitarbeitenden").
@@ -739,7 +739,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [0.1.0] - 2026-03-30
 
 ### Added
-
 - Initial project structure including `index.html` and Tailwind CSS integration.
 - Dynamic scenario loading from `.txt` files within the `scenarios/` directory.
 - Chat logic in `app.js` for communication with the AI partner via a PHP proxy (`chat.php`).
@@ -753,12 +752,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Project documentation (`README.md`) and Git configuration (`.gitignore`).
 
 ### Changed
-
-- Optimized role detection: The counterpart's name is now automatically extracted from the task description.
+- Optimized role detection: The counterpart's name is automatically extracted from the task description.
 - UI refinements for chat bubbles to enhance readability.
 
 ### Security
-
 - Added sensitive files such as `chat.php` and `config.php` to `.gitignore` to prevent them from being committed to version control.
 
 ---

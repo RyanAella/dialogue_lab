@@ -7,9 +7,20 @@
  *
  * Flow per specification:
  *   Load:        greeting (fixed wording) -> situation 1
- *   Per answer:  study:   "Vielen Dank für Ihre Antwort." + LLM output
- *                practice: "Vielen Dank für Ihre Antwort."
+ *   Per answer:  study:          "Vielen Dank für Ihre Antwort." + LLM output
+ *                study-nofeedback: "Vielen Dank für Ihre Antwort." (no LLM call)
  *   Then:        next situation (all situations, randomized order) or completion screen.
+ *
+ * Experimental group (allyship situations): conditions "study" (with LLM
+ * feedback) and "study-nofeedback" (same flow, no feedback -> isolates the
+ * feedback effect). Control group ("practice"): knowledge quiz instead.
+ * Practice / control condition: instead of the allyship situations, participants
+ * work through general knowledge questions (scenarios/survey/knowledge_questions.json),
+ * same UI flow (welcome screen, one question per screen, sticky progress bar,
+ * next button), no LLM feedback. Question order is FIXED (no randomization),
+ * all wording per the instrument specification (Allgemeinwissensquiz prompt).
+ * Logged with the same session envelope (category "Wissensfrage", question ids
+ * in the situation_order field).
  */
 
 import { API } from "../services/api.js";
@@ -17,10 +28,11 @@ import { APP_CONFIG } from "../core/config.js";
 
 const STUDY_CONFIG = {
   SITUATIONS_URL: "scenarios/survey/situations.json",
+  KNOWLEDGE_QUESTIONS_URL: "scenarios/survey/knowledge_questions.json",
   EVAL_PROMPT_URL: "prompts/survey/feedback_prompt.txt",
   PARAM_ID: "id",
   PARAM_CONDITION: "mode",
-  CONDITIONS: { STUDY: "study", PRACTICE: "practice" },
+  CONDITIONS: { STUDY: "study", STUDY_NOFEEDBACK: "study-nofeedback", PRACTICE: "practice" },
   DEFAULT_CONDITION: "practice",
   ID_PATTERN: /^[A-Za-z0-9\-_]{3,64}$/,
   MIN_RESPONSE_LENGTH: 2,
@@ -38,6 +50,18 @@ const STUDY_CONFIG = {
       Training starten
     </button>`,
 
+  WELCOME_CONTROL_HTML: `
+    <h1 class="text-2xl md:text-3xl font-bold text-slate-800 mb-6">Herzlich willkommen zur Bearbeitung!</h1>
+    <p class="text-slate-600 leading-relaxed mb-4">Sie werden nun ein paar Fragen zu allgemeinem Wissen
+    beantworten. Es kommt nicht darauf an, alles genau zu wissen: Schreiben Sie so gut es geht,
+    wie Sie es sich erklären. Bitte nutzen Sie keine Hilfsmittel.</p>
+    <p class="text-slate-600 leading-relaxed mb-8">Schreiten Sie nun mit der ersten Frage fort und
+    beantworten Sie die Fragen über die Texteingabe sorgfältig und in wenigen Sätzen.</p>
+    <button id="allyship-start" type="button"
+      class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-xl font-bold text-sm shadow-lg transition-all active:scale-95">
+      Bearbeitung starten
+    </button>`,
+
   GREETING_HTML: `
     <p class="text-slate-500 text-sm leading-relaxed mb-8">Sie werden nun mit einer Reihe von alltagsnahen
     Situationen konfrontiert. Bitte lesen Sie die Situation durch und formulieren Sie in wörtlicher Rede,
@@ -52,12 +76,18 @@ const STUDY_CONFIG = {
 
   COMPLETION_HTML: `
     <p><strong>Sie haben die Aufgabe nun abgeschlossen.</strong></p>
-    <p>Bitte schließen Sie jetzt dieses Browserfenster und kehren zum
-    Fragebogen von vorher zurück. Dort werden Sie noch eine letzte Situation
-    bearbeiten und weitere Fragen zu sich selbst beantworten.</p>`,
+    <p>Bitte schließen Sie nun dieses Browserfenster und kehren zum
+    Fragebogen von vorher zurück. Dort werden Sie noch eine ähnliche Situation
+    wie bereits vor dem Quiz bearbeiten und weitere Fragen zu sich selbst beantworten.</p>`,
 
   COMPLETION_STUDY_HTML: `
     <p><strong>Sie haben die Übung nun abgeschlossen.</strong></p>
+    <p>Bitte schließen Sie nun dieses Browserfenster und kehren zum
+    Fragebogen von vorher zurück. Dort werden Sie noch eine letzte Situation
+    bearbeiten und weitere Fragen zu sich selbst beantworten.</p>`,
+
+  COMPLETION_NOFEEDBACK_HTML: `
+    <p><strong>Sie haben die Aufgabe nun abgeschlossen.</strong></p>
     <p>Bitte schließen Sie nun dieses Browserfenster und kehren zum
     Fragebogen von vorher zurück. Dort werden Sie noch eine letzte Situation
     bearbeiten und weitere Fragen zu sich selbst beantworten.</p>`,
@@ -71,6 +101,9 @@ const StudyState = {
   situations: [],
   situationOrder: [],
   currentIndex: 0,
+  questions: [],
+  questionOrder: [],
+  currentQuestionIndex: 0,
   evalPrompt: "",
   results: [], // { situationId, response, evaluation|null, timestamp }
 };
@@ -132,24 +165,31 @@ function renderScreen(html, opts = {}) {
       </div>
     </div>`;
   if (opts.focusId) document.getElementById(opts.focusId)?.focus();
-  window.scrollTo({ top: 0 });
+  main.scrollTop = 0;
 }
 
-function progressHtml() {
-  const total = StudyState.situations.length;
-  const current = Math.min(StudyState.currentIndex + 1, total);
+function progressHtml(label, index, total) {
+  const current = Math.min(index + 1, total);
   const percent = Math.round((current / total) * 100);
   return `
     <div>
       <div class="flex items-center justify-between mb-3">
         <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
-          Situation ${current} von ${total}
+          ${label} ${current} von ${total}
         </span>
       </div>
       <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
         <div class="h-full bg-blue-600 rounded-full transition-all duration-500" style="width:${percent}%"></div>
       </div>
     </div>`;
+}
+
+function situationProgressHtml() {
+  return progressHtml("Situation", StudyState.currentIndex, StudyState.situations.length);
+}
+
+function questionProgressHtml() {
+  return progressHtml("Frage", StudyState.currentQuestionIndex, StudyState.questions.length);
 }
 
 function situationHtml(situation) {
@@ -178,7 +218,7 @@ function renderSituation(index) {
   const header = index === 0
       ? STUDY_CONFIG.GREETING_HTML
       : STUDY_CONFIG.NEXT_SITUATION_HTML;
-  renderScreen(header + situationHtml(StudyState.situations[index]), { progress: progressHtml() });
+  renderScreen(header + situationHtml(StudyState.situations[index]), { progress: situationProgressHtml() });
   document.getElementById("allyship-submit").addEventListener("click", handleSubmitResponse);
 }
 
@@ -226,24 +266,121 @@ async function handleSubmitResponse() {
         class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-xl font-bold text-sm shadow-lg transition-all active:scale-95">
         Weiter zur nächsten Situation
       </button>`,
-        { progress: progressHtml() }
+        { progress: situationProgressHtml() }
     );
     document.getElementById("allyship-next").addEventListener("click", () => renderSituation(nextIndex));
   } else {
     const completionHtml = StudyState.condition === STUDY_CONFIG.CONDITIONS.STUDY
         ? STUDY_CONFIG.COMPLETION_STUDY_HTML
-        : STUDY_CONFIG.COMPLETION_HTML;
-    renderScreen(thanks + evalHtml + `<div class="my-10 border-t border-slate-100"></div>` + completionHtml, { progress: progressHtml() });
+        : STUDY_CONFIG.COMPLETION_NOFEEDBACK_HTML;
+    renderScreen(thanks + evalHtml + `<div class="my-10 border-t border-slate-100"></div>` + completionHtml, { progress: situationProgressHtml() });
   }
 
   // Every new screen (including the feedback screen) starts at the top.
-  window.scrollTo({ top: 0 });
+  document.querySelector(".chat-main-container")?.scrollTo({ top: 0 });
+}
+
+// ---------------------------------------------------------------------------
+// Knowledge-question flow (practice / control condition)
+// Mirrors the situation flow: one question per screen, own welcome screen,
+// sticky progress bar, explicit next button, no LLM feedback.
+// ---------------------------------------------------------------------------
+
+function questionHtml(question) {
+  return `
+    <div class="bg-slate-50 border-l-4 border-blue-600 rounded-r-xl p-6 md:p-7 mb-8">
+      <p class="text-slate-700 leading-loose text-[1.05rem]">${question.text}</p>
+    </div>
+    <label for="allyship-response" class="block font-semibold mb-3 text-slate-700 text-sm">
+      Ihre Antwort:
+    </label>
+    <textarea id="allyship-response" rows="5"
+      class="w-full border border-slate-300 rounded-xl p-4 text-base shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 mb-6 transition"
+      placeholder="Wie erklären Sie sich das?"></textarea>
+    <button id="allyship-submit" type="button"
+      class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3.5 rounded-xl font-bold text-sm shadow-lg transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+      Antwort abschicken
+    </button>`;
+}
+
+function renderQuestion(index) {
+  StudyState.currentQuestionIndex = index;
+  // Fixed question order (per instrument specification, no randomization).
+  renderScreen(questionHtml(StudyState.questions[index]), { progress: questionProgressHtml() });
+  document.getElementById("allyship-submit").addEventListener("click", handleSubmitKnowledgeResponse);
+}
+
+async function handleSubmitKnowledgeResponse() {
+  const textarea = document.getElementById("allyship-response");
+  const button = document.getElementById("allyship-submit");
+  const response = (textarea.value || "").trim();
+  if (response.length < STUDY_CONFIG.MIN_RESPONSE_LENGTH) {
+    textarea.focus();
+    textarea.classList.add("border-red-400");
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "Bitte warten …";
+
+  const question = StudyState.questions[StudyState.currentQuestionIndex];
+  StudyState.results.push({
+    questionId: question.id,
+    response,
+    evaluation: null,
+    timestamp: new Date().toLocaleString("sv-SE", { timeZone: "Europe/Berlin" }),
+  });
+  logKnowledgeQuestion(question, response);
+
+  const thanks = `<p class="font-semibold text-slate-800 mb-5">Danke für Ihre Antwort.</p>`;
+  const nextIndex = StudyState.currentQuestionIndex + 1;
+  if (nextIndex < StudyState.questions.length) {
+    renderScreen(
+        thanks +
+        `<div class="my-10 border-t border-slate-100"></div>` +
+        `<button id="allyship-next" type="button"
+        class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-xl font-bold text-sm shadow-lg transition-all active:scale-95">
+        Weiter zur nächsten Frage
+      </button>`,
+        { progress: questionProgressHtml() }
+    );
+    document.getElementById("allyship-next").addEventListener("click", () => renderQuestion(nextIndex));
+  } else {
+    renderScreen(thanks + `<div class="my-10 border-t border-slate-100"></div>` + STUDY_CONFIG.COMPLETION_HTML, { progress: questionProgressHtml() });
+  }
+
+  document.querySelector(".chat-main-container")?.scrollTo({ top: 0 });
+}
+
+async function logKnowledgeQuestion(question, response) {
+  // Same session envelope as the situation records; the control condition is
+  // identifiable via `condition`, the question id replaces the situation id.
+  const payload = {
+    type: "allyship-study",
+    vp_id: StudyState.vpId,
+    session_id: StudyState.sessionId,
+    condition: StudyState.condition,
+    condition_fallback: StudyState.conditionFallback,
+    situation_id: question.id,
+    category: "Wissensfrage",
+    situation_order: StudyState.questionOrder,
+    response,
+    evaluation: null,
+    timestamp: new Date().toLocaleString("sv-SE", { timeZone: "Europe/Berlin" }),
+  };
+  try {
+    await fetch(APP_CONFIG.DATALOGGER_BACKEND, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch (error) {
+    console.error("Study logging failed:", error);
+  }
 }
 
 // ---------------------------------------------------------------------------
 // LLM evaluation (study condition only)
 // ---------------------------------------------------------------------------
-
 async function evaluateResponse(situation, response) {
   // The survey feedback prompt is a self-contained template with
   // placeholders: {{Kategorie}}, {{Situation}}, {{Reaktion der Vpn}}.
@@ -315,6 +452,19 @@ export async function startStudyFlow() {
   }
 
   const base = window.DIALOGUE_LAB_CONFIG.BASE_PATH;
+
+  if (StudyState.condition === STUDY_CONFIG.CONDITIONS.PRACTICE) {
+    await startKnowledgeFlow(base);
+  } else {
+    await startAllyshipFlow(base);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Allyship situation flow (study condition: situations + LLM feedback)
+// ---------------------------------------------------------------------------
+
+async function startAllyshipFlow(base) {
   const [situationsRes, promptRes] = await Promise.allSettled([
     fetch(`${base}${STUDY_CONFIG.SITUATIONS_URL}`),
     fetch(`${base}${STUDY_CONFIG.EVAL_PROMPT_URL}`),
@@ -341,5 +491,36 @@ export async function startStudyFlow() {
   renderScreen(STUDY_CONFIG.WELCOME_HTML);
   document.getElementById("allyship-start")?.addEventListener("click", () => {
     renderSituation(0);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Knowledge-question flow (practice / control condition)
+// ---------------------------------------------------------------------------
+
+async function startKnowledgeFlow(base) {
+  const [questionsRes] = await Promise.allSettled([
+    fetch(`${base}${STUDY_CONFIG.KNOWLEDGE_QUESTIONS_URL}`),
+  ]);
+
+  if (!questionsRes.value?.ok) {
+    renderScreen("<p><strong>Fehler:</strong> Fragen konnten nicht geladen werden.</p>");
+    return;
+  }
+  const data = await questionsRes.value.json();
+  // Fixed order per instrument specification: the questions are presented
+  // exactly in the order defined in knowledge_questions.json (no shuffle).
+  StudyState.questions = data.questions;
+  StudyState.questionOrder = StudyState.questions.map(q => q.id);
+
+  if (StudyState.questions.length === 0) {
+    renderScreen("<p><strong>Fehler:</strong> Keine Fragen definiert.</p>");
+    return;
+  }
+
+  // Welcome screen first; the first question starts on its own screen after the start button.
+  renderScreen(STUDY_CONFIG.WELCOME_CONTROL_HTML);
+  document.getElementById("allyship-start")?.addEventListener("click", () => {
+    renderQuestion(0);
   });
 }

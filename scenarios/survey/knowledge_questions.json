@@ -1,0 +1,52 @@
+{
+  "questions": [
+    {
+      "id": "Q01",
+      "text": "Warum sieht man bei einem Gewitter zuerst den Blitz und hört erst danach den Donner?"
+    },
+    {
+      "id": "Q02",
+      "text": "Warum war die Erfindung des Buchdrucks so wichtig?"
+    },
+    {
+      "id": "Q03",
+      "text": "Woher haben die Wochentage Sonntag und Montag ihre Namen?"
+    },
+    {
+      "id": "Q04",
+      "text": "Warum wird ein Handy beim Laden oder bei langer Nutzung warm?"
+    },
+    {
+      "id": "Q05",
+      "text": "Warum liegen viele große Städte an Flüssen oder an der Küste?"
+    },
+    {
+      "id": "Q06",
+      "text": "Warum hat ein Jahr manchmal 366 statt 365 Tage?"
+    },
+    {
+      "id": "Q07",
+      "text": "Wozu haben die alten Ägypter die Pyramiden gebaut?"
+    },
+    {
+      "id": "Q08",
+      "text": "Wie kann ein Smartphone mithilfe von GPS seinen Standort bestimmen?"
+    },
+    {
+      "id": "Q09",
+      "text": "Warum steigt ein mit Helium gefüllter Ballon nach oben?"
+    },
+    {
+      "id": "Q10",
+      "text": "Warum gibt es auf der Erde Jahreszeiten?"
+    },
+    {
+      "id": "Q11",
+      "text": "Warum werden alte Gemälde im Museum oft hinter Glas und bei gedämpftem Licht gezeigt?"
+    },
+    {
+      "id": "Q12",
+      "text": "Warum ist es tagsüber hell und nachts dunkel?"
+    }
+  ]
+}

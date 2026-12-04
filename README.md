@@ -22,7 +22,7 @@ Die Anwendung bietet spezialisierte Trainingsumgebungen:
 - **Gezielte Übungen (Transformation)**
   Hier liegt der Fokus auf der Technik. Trainiere das Umformulieren von Vorwürfen in konstruktive Botschaften (z. B. Ich-Botschaften oder Positive Unterstellungen). Die KI erstellt nach Abschluss der Übungsreihe oder auf Wunsch eine umfassende Gesamtauswertung deiner Formulierungen.
 - **Allyship-Studie (Bachelor-Thesis)**
-  Eine separate Studienedition mit randomisierten Alltagssituationen, optionalem LLM-Feedback und anonymisiertem Session-Logging, die aus dem Branch `allyship-bystander` deployt wird (siehe Abschnitt 6).
+  Eine separate Studienedition mit drei experimentellen Bedingungen (Allyship-Situationen mit LLM-Feedback, Allyship-Situationen ohne Feedback, Wissensquiz), randomisierten Situationsreihenfolgen und anonymisiertem Session-Logging, die als eigene Edition unter `/allyship-bystander/` ausgeliefert wird (siehe Abschnitt 6).
 - **Visuelle Immersion:**
   Ein modulares **Avatar-System** generiert basierend auf Charakter-Pools dynamische Portraits. Durch das Layering von Kopf (mit automatischer Hautton-Erkennung), Kleidung, Haaren, Brillen und Headsets entstehen bei jedem Start abwechslungsreiche und passende Gesprächspartner.
 
@@ -157,7 +157,7 @@ Die ausgelieferten Editionen:
 - **Nur Transformation:** `https://ryanaella.github.io/dialogue_lab/practice-edition/`
 - **Allyship-Studie (Bachelor-Thesis):** `https://ryanaella.github.io/dialogue_lab/allyship-bystander/`
 
-Alle vier Editionen werden aus derselben `index.html` des `main`-Branches gebaut. Der Branch `allyship-bystander` bleibt der Arbeits- und Freeze-Zweig der Thesis: Änderungen werden dort entwickelt und gehen per Merge nach `main` – und damit mit dem nächsten Deploy live.
+Alle vier Editionen werden aus derselben `index.html` des `main`-Branches gebaut. Instrumenten-Freezes (z. B. der Bachelor-Thesis) werden über Release-Tags auf `main` dokumentiert.
 
 Ehemalige Produkt-Branches (`simulation-lab`, `practice-edition`) sind obsolet.
 
@@ -200,7 +200,7 @@ The application offers specialized training environments:
 
 - **Interactive Simulations (Roleplay):** Immerse yourself in realistic conversation scenarios. An AI counterpart reacts dynamically to your input, while an optional **AI Mentor** provides valuable background feedback on your strategy.
 - **Targeted Exercises (Transformation):** This mode focuses on technique. Practice rephrasing accusations into constructive messages (e.g., "I-statements" or positive assumptions). The AI generates a comprehensive overall evaluation of your phrasing after the exercise series is completed or upon request.
-- **Allyship Study (Bachelor Thesis):** A separate study edition with randomized everyday situations, optional LLM feedback and anonymized session logging, deployed from the `allyship-bystander` branch (see section 6).
+- **Allyship Study (Bachelor Thesis):** A separate study edition with three experimental conditions (allyship situations with LLM feedback, allyship situations without feedback, knowledge quiz), randomized situation orders and anonymized session logging, published as its own edition at `/allyship-bystander/` (see section 6).
 - **Visual Immersion:** A modular **Avatar System** generates dynamic portraits based on character pools. By layering heads (with automatic skin tone detection), clothing, hair, glasses, and headsets, varied and appropriate conversation partners are created each time you start.
 
 ### User Experience Highlights
@@ -308,7 +308,7 @@ Communication is handled via a PHP proxy to keep the API key secure.
 
 ### 5.2 Reference Implementation (`chat.php`)
 
-The script receives the payload from the frontend, adds the Authorization header, and forwards it to OpenAI. (A template is located in the documentation folder).
+The script receives the payload from the frontend, adds the Authorization header, and forwards the request to OpenAI. (A template is located in the documentation folder).
 
 ### 5.3 Research Data Backend
 
@@ -337,7 +337,7 @@ The deployed editions:
 - **Transformation only:** `https://ryanaella.github.io/dialogue_lab/practice-edition/`
 - **Allyship Study (Bachelor Thesis):** `https://ryanaella.github.io/dialogue_lab/allyship-bystander/`
 
-All four editions are built from the same index.html on the main branch. The allyship-bystander branch remains the thesis working and freeze branch: changes are developed there and merged into main, going live with the next deploy.
+All four editions are built from the same `index.html` on the `main` branch. Instrument freezes (e.g. the bachelor thesis) are documented via release tags on `main`.
 
 The former product branches (`simulation-lab`, `practice-edition`) are obsolete.
 
