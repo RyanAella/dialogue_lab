@@ -167,6 +167,11 @@ function hideLabUI() {
     scrollMain.style.overflowY = "scroll";
     scrollMain.style.scrollbarGutter = "stable";
   }
+
+  // Also reserve space at window level: some layouts scroll the page
+  // (html/body) instead of the container, which shifts content the same way.
+  document.documentElement.style.scrollbarGutter = "stable";
+  document.body.style.overflowY = "scroll";
 }
 
 function renderScreen(html, opts = {}) {
