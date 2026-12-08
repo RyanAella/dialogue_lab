@@ -158,6 +158,15 @@ function hideLabUI() {
   // the app's "Gesprächstraining" branding, which would be misleading
   // especially for the control group (knowledge quiz).
   document.title = "Online-Studie";
+
+  // Constant layout width: always reserve scrollbar space on the study
+  // scroll container so content does not reflow between screens
+  // (situation pages scroll, short thanks/feedback pages do not).
+  const scrollMain = document.querySelector(".chat-main-container");
+  if (scrollMain) {
+    scrollMain.style.overflowY = "scroll";
+    scrollMain.style.scrollbarGutter = "stable";
+  }
 }
 
 function renderScreen(html, opts = {}) {
