@@ -1,3 +1,4 @@
+
 /**
  * @module StudyController
  * Study flow for the allyship-bystander edition.
@@ -68,7 +69,10 @@ const STUDY_CONFIG = {
     was Sie als Beobachter*in dieser Situation sagen würden.</p>
     <p class="mb-5"><strong>Bitte beginnen Sie jetzt mit folgender Situation:</strong></p>`,
 
-  NEXT_SITUATION_HTML: `<p class="mb-6"><strong>Bitte schreiten Sie nun mit der nächsten Situation fort.</strong></p>`,
+  // Verbatim per instrument specification: the continue sentence after thanks
+  // and feedback is carried by the continue button of the feedback screen.
+  CONTINUE_NEXT_SITUATION_HTML: `Bitte schreiben Sie nun mit der nächsten Situation fort.`,
+  CONTINUE_NEXT_QUESTION_HTML: `Bitte schreiten Sie mit der nächsten Frage fort.`,
 
   MISSING_ID_HTML: `
     <p><strong>Bitte starten Sie die Anwendung über den Fragebogen.</strong></p>
@@ -121,8 +125,8 @@ function initParams() {
   StudyState.vpId = rawId;
   // Berlin local time, ISO-like, filesystem-safe: vpId_YYYY-MM-DD_HH-MM-SS
   StudyState.sessionId = rawId + "_" + new Date()
-      .toLocaleString("sv-SE", { timeZone: "Europe/Berlin" })
-      .replace(/[: ]/g, "-");
+    .toLocaleString("sv-SE", { timeZone: "Europe/Berlin" })
+    .replace(/[: ]/g, "-");
 
   if (Object.values(STUDY_CONFIG.CONDITIONS).includes(rawCondition)) {
     StudyState.condition = rawCondition;
@@ -147,9 +151,13 @@ function shuffle(array) {
 // ---------------------------------------------------------------------------
 
 function hideLabUI() {
-  document.querySelectorAll("aside, .sidebar-section, footer.input-area").forEach(el => {
+  document.querySelectorAll("aside, header, .sidebar-section, footer.input-area").forEach(el => {
     el.style.display = "none";
   });
+  // Neutral browser tab title: participants see "Online-Studie" instead of
+  // the app's "Gesprächstraining" branding, which would be misleading
+  // especially for the control group (knowledge quiz).
+  document.title = "Online-Studie";
 }
 
 function renderScreen(html, opts = {}) {
@@ -215,9 +223,9 @@ function situationHtml(situation) {
 
 function renderSituation(index) {
   StudyState.currentIndex = index;
-  const header = index === 0
-      ? STUDY_CONFIG.GREETING_HTML
-      : STUDY_CONFIG.NEXT_SITUATION_HTML;
+  // The continue sentence lives on the feedback screen's button (per spec);
+  // only the very first situation carries the greeting header.
+  const header = index === 0 ? STUDY_CONFIG.GREETING_HTML : "";
   renderScreen(header + situationHtml(StudyState.situations[index]), { progress: situationProgressHtml() });
   document.getElementById("allyship-submit").addEventListener("click", handleSubmitResponse);
 }
@@ -251,28 +259,28 @@ async function handleSubmitResponse() {
 
   const thanks = `<p class="font-semibold text-slate-800 mb-5">Vielen Dank für Ihre Antwort.</p>`;
   const evalHtml = evaluation
-      ? `<div id="allyship-feedback" class="mb-3 inline-flex items-center gap-2">
+    ? `<div id="allyship-feedback" class="mb-3 inline-flex items-center gap-2">
          <span class="bg-blue-50 border border-blue-100 text-blue-700 px-4 py-1.5 rounded-full text-xs font-medium">✓ Ihr Feedback</span>
        </div>
        <div class="mb-2 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm text-slate-700 leading-loose">${evaluation}</div>`
-      : "";
+    : "";
 
   const nextIndex = StudyState.currentIndex + 1;
   if (nextIndex < StudyState.situations.length) {
     renderScreen(
-        thanks + evalHtml +
-        `<div class="my-10 border-t border-slate-100"></div>` +
-        `<button id="allyship-next" type="button"
+      thanks + evalHtml +
+      `<div class="my-10 border-t border-slate-100"></div>` +
+      `<button id="allyship-next" type="button"
         class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-xl font-bold text-sm shadow-lg transition-all active:scale-95">
-        Weiter zur nächsten Situation
+        ${STUDY_CONFIG.CONTINUE_NEXT_SITUATION_HTML}
       </button>`,
-        { progress: situationProgressHtml() }
+      { progress: situationProgressHtml() }
     );
     document.getElementById("allyship-next").addEventListener("click", () => renderSituation(nextIndex));
   } else {
     const completionHtml = StudyState.condition === STUDY_CONFIG.CONDITIONS.STUDY
-        ? STUDY_CONFIG.COMPLETION_STUDY_HTML
-        : STUDY_CONFIG.COMPLETION_NOFEEDBACK_HTML;
+      ? STUDY_CONFIG.COMPLETION_STUDY_HTML
+      : STUDY_CONFIG.COMPLETION_NOFEEDBACK_HTML;
     renderScreen(thanks + evalHtml + `<div class="my-10 border-t border-slate-100"></div>` + completionHtml, { progress: situationProgressHtml() });
   }
 
@@ -335,13 +343,13 @@ async function handleSubmitKnowledgeResponse() {
   const nextIndex = StudyState.currentQuestionIndex + 1;
   if (nextIndex < StudyState.questions.length) {
     renderScreen(
-        thanks +
-        `<div class="my-10 border-t border-slate-100"></div>` +
-        `<button id="allyship-next" type="button"
+      thanks +
+      `<div class="my-10 border-t border-slate-100"></div>` +
+      `<button id="allyship-next" type="button"
         class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-xl font-bold text-sm shadow-lg transition-all active:scale-95">
-        Weiter zur nächsten Frage
+        ${STUDY_CONFIG.CONTINUE_NEXT_QUESTION_HTML}
       </button>`,
-        { progress: questionProgressHtml() }
+      { progress: questionProgressHtml() }
     );
     document.getElementById("allyship-next").addEventListener("click", () => renderQuestion(nextIndex));
   } else {
@@ -385,9 +393,9 @@ async function evaluateResponse(situation, response) {
   // The survey feedback prompt is a self-contained template with
   // placeholders: {{Kategorie}}, {{Situation}}, {{Reaktion der Vpn}}.
   const prompt = StudyState.evalPrompt
-      .replaceAll("{{Kategorie}}", situation.category)
-      .replaceAll("{{Situation}}", situation.text)
-      .replaceAll("{{Reaktion der Vpn}}", response);
+    .replaceAll("{{Kategorie}}", situation.category)
+    .replaceAll("{{Situation}}", situation.text)
+    .replaceAll("{{Reaktion der Vpn}}", response);
 
   const callConfig = {
     proxyUrl: APP_CONFIG.PROXY_URL,
@@ -400,8 +408,8 @@ async function evaluateResponse(situation, response) {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const data = await API.callChatApi(
-          [{ role: "user", content: prompt }],
-          callConfig,
+        [{ role: "user", content: prompt }],
+        callConfig,
       );
       return data ? data.choices[0].message.content : null;
     } catch (error) {
@@ -484,8 +492,8 @@ async function startAllyshipFlow(base) {
   }
 
   StudyState.evalPrompt = promptRes.value?.ok
-      ? await promptRes.value.text()
-      : "Du bist ein Feedbackgeber für Übungen zu Allyship und Bystander-Intervention.";
+    ? await promptRes.value.text()
+    : "Du bist ein Feedbackgeber für Übungen zu Allyship und Bystander-Intervention.";
 
   // Welcome screen first; the first situation starts on its own screen after the start button.
   renderScreen(STUDY_CONFIG.WELCOME_HTML);
