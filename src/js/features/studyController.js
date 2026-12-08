@@ -71,7 +71,7 @@ const STUDY_CONFIG = {
 
   // Verbatim per instrument specification: the continue sentence after thanks
   // and feedback is carried by the continue button of the feedback screen.
-  CONTINUE_NEXT_SITUATION_HTML: `Bitte schreiben Sie nun mit der nächsten Situation fort.`,
+  CONTINUE_NEXT_SITUATION_HTML: `Bitte schreiten Sie nun mit der nächsten Situation fort.`,
   CONTINUE_NEXT_QUESTION_HTML: `Bitte schreiten Sie mit der nächsten Frage fort.`,
 
   MISSING_ID_HTML: `
