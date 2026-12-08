@@ -177,7 +177,7 @@ function hideLabUI() {
 function renderScreen(html, opts = {}) {
   const main = document.querySelector(".chat-main-container");
   main.innerHTML = `
-    <div class="w-full max-w-4xl mx-auto px-8 md:px-14">
+    <div class="w-full max-w-3xl mx-auto px-8 md:px-14">
       ${opts.progress ? `
       <div class="sticky top-0 z-20 -mx-2 px-2 bg-white pt-6 pb-4 shadow-[0_10px_16px_-14px_rgba(15,23,42,0.35)]">
         ${opts.progress}
