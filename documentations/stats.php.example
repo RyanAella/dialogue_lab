@@ -1,0 +1,69 @@
+<?php
+// stats.php
+// Read-only server statistics for the researcher menu (allyship study).
+//
+// Admin-token protected like delete_dialogue.php (header X-Admin-Token).
+// NEVER modifies or deletes anything: it only reads dialogue_logs and
+// returns aggregate counts, so researchers see the TRUE server state in
+// the app instead of only their local browser data.
+//
+// Returns (JSON):
+//   sessions_total, by_condition (study / study-nofeedback / practice /
+//   unknown), sessions_complete / sessions_aborted, reactions_total,
+//   scored / unscored, last_activity
+
+header('Content-Type: application/json');
+
+$adminToken = 'XXXX'; // ← same admin token as delete_dialogue.php
+if (($_SERVER['HTTP_X_ADMIN_TOKEN'] ?? '') !== $adminToken) {
+    http_response_code(403);
+    die(json_encode(['error' => 'Ungültiger Admin-Token']));
+}
+
+$logsDir = __DIR__ . '/dialogue_logs';
+
+$summary = [
+    'sessions_total' => 0,
+    'by_condition' => ['study' => 0, 'study-nofeedback' => 0, 'practice' => 0, 'unknown' => 0],
+    'sessions_complete' => 0,
+    'sessions_aborted' => 0,
+    'reactions_total' => 0,
+    'scored' => 0,
+    'unscored' => 0,
+    'last_activity' => null,
+];
+
+foreach (glob($logsDir . '/study_*.json') ?: [] as $sessionFile) {
+    $session = json_decode((string) file_get_contents($sessionFile), true);
+    if (!is_array($session)) { continue; }
+
+    $summary['sessions_total']++;
+
+    $cond = (string) ($session['condition'] ?? 'unknown');
+    if (!array_key_exists($cond, $summary['by_condition'])) { $cond = 'unknown'; }
+    $summary['by_condition'][$cond]++;
+
+    // Reactions = non-quiz records (the worker scores exactly these)
+    $reactions = 0;
+    foreach ($session['records'] ?? [] as $r) {
+        if (($r['category'] ?? null) === null || ($r['category'] ?? '') === 'Wissensfrage') { continue; }
+        $reactions++;
+        $summary['reactions_total']++;
+        if (array_key_exists('score', $r)) { $summary['scored']++; } else { $summary['unscored']++; }
+    }
+
+    // Complete = participant answered every planned situation
+    $orderCount = count($session['situation_order'] ?? []);
+    if ($orderCount > 0 && $reactions >= $orderCount) {
+        $summary['sessions_complete']++;
+    } else {
+        $summary['sessions_aborted']++;
+    }
+
+    $last = $session['last_saved_at'] ?? null;
+    if ($last !== null && ($summary['last_activity'] === null || $last > $summary['last_activity'])) {
+        $summary['last_activity'] = $last;
+    }
+}
+
+echo json_encode($summary);

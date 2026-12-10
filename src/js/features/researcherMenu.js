@@ -117,28 +117,52 @@ function promptAdminToken() {
 }
 
 /**
- * Displays researcher statistics.
+ * Displays researcher statistics: the TRUE server state (admin token),
+ * plus local browser state. Falls back to local-only if the server
+ * is unreachable.
  */
-function showResearcherStats() {
-  const allConversations = DataLogger._allConversations || [];
+async function showResearcherStats() {
   const failedUploads = JSON.parse(localStorage.getItem(STORAGE_KEYS.FAILED_UPLOADS) || '[]');
-  
-  const stats = {
-    totalConversations: allConversations.length,
-    totalTurns: allConversations.reduce((sum, conv) => sum + (conv.turns?.length || 0), 0),
-    currentConversationId: DataLogger._currentConversationId || 'Keine',
-    autoUpload: DataLogger.config.autoUpload,
-    backendConfigured: !!DataLogger._backendEndpoint,
-    pendingUploads: failedUploads.length
-  };
-  
-  alert(`📊 Statistiken:\n\n` +
-    `Gesamt Konversationen: ${stats.totalConversations}\n` +
-    `Gesamt Dialogschritte: ${stats.totalTurns}\n` +
-    `Aktuelle Konversation: ${stats.currentConversationId}\n` +
-    `Ausstehende Uploads: ${stats.pendingUploads}\n` +
-    `Backend konfiguriert: ${stats.backendConfigured ? 'Ja' : 'Nein'}`);
+  const localStats =
+    `\nLokal (dieser Browser):\n` +
+    `Ausstehende Uploads: ${failedUploads.length}\n` +
+    `Backend konfiguriert: ${DataLogger._backendEndpoint ? 'Ja' : 'Nein'}`;
+
+  const backendUrl = DataLogger._backendEndpoint || APP_CONFIG.DATALOGGER_BACKEND;
+  if (!backendUrl) {
+    alert(`📊 Statistiken:\n\n⚠️ Kein Backend-Endpoint konfiguriert.${localStats}`);
+    return;
+  }
+  const statsEndpoint = backendUrl.replace('save_dialogue.php', 'stats.php');
+
+  const adminToken = promptAdminToken();
+  if (!adminToken) return; // dialog cancelled
+
+  try {
+    const res = await fetch(statsEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken }
+    });
+    if (res.status === 403) { alert('❌ Admin-Token ungültig.'); return; }
+    if (!res.ok) throw new Error(`Server: ${res.status}`);
+
+    const s = await res.json();
+    const bc = s.by_condition || {};
+    alert(`📊 Statistiken (Server, live):\n\n` +
+      `Sessions gesamt: ${s.sessions_total ?? 0}\n` +
+      `· Study (Feedback): ${bc.study ?? 0}\n` +
+      `· Study NoFeedback: ${bc['study-nofeedback'] ?? 0}\n` +
+      `· Übung: ${bc.practice ?? 0}\n` +
+      `· Unbekannt: ${bc.unknown ?? 0}\n\n` +
+      `Vollständig / abgebrochen: ${s.sessions_complete ?? 0} / ${s.sessions_aborted ?? 0}\n\n` +
+      `Reaktionen gesamt: ${s.reactions_total ?? 0}\n` +
+      `Bewertet / offen: ${s.scored ?? 0} / ${s.unscored ?? 0}\n` +
+      `Letzte Aktivität: ${s.last_activity || '—'}${localStats}`);
+  } catch (error) {
+    alert(`⚠️ Server-Statistiken nicht erreichbar (${error.message}).${localStats}`);
+  }
 }
+
 
 /**
  * Checks if a researcher token is present in the URL.
