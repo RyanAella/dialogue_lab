@@ -10,7 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- **Score write-back:** The post-hoc scoring script (`tools/score_reactions.mjs`) can merge computed scores directly into the server-side session files on kite2 via a new scoring-token-protected `allyship-study-score` branch (separate `X-Scoring-Token`, distinct from the admin token) in `save_dialogue.php` (template updated in `documentations/save_dialogue.php.example`), so each `study_*.json` record carries its score next to the reaction.
+- **Scheduled scoring via GitHub Actions:** New workflow `.github/workflows/scoring-worker.yml` pings the server-side score worker hourly (plus a manual "Run workflow" button in the Actions tab), removing the need for Strato cron or a third-party cron service. Requires the one-time repository secret `DL_SCORING_TOKEN` (same scoring token as in the server-side worker).
+
+- **Study operations guide:** New `documentations/study-operations.md` (German, aimed at test supervisors without coding background) covering day-to-day operation during data collection (for test supervisors, no coding), procedure for changing the scoring prompt or situations (including freeze rules and re-scoring), data export for analysis, and a troubleshooting table.
+
+- **Automatic post-hoc scoring worker:** New `score_worker.php` (template in `documentations/score_worker.php.example`) runs via hosting cron or an external cron service and scores all unscored allyship reactions directly on the server - no manual script call needed. Same rules as the batch script (scoring prompt, temperature 0, preliminary aggregation), per-run budget with automatic continuation, small trimmed log, HTTP access protected by the scoring token.
+
 
 - **Post-hoc reaction scoring:** New scoring prompt (`prompts/survey/scoring_prompt.txt`, JSON-only output: reaction type A-E, criteria C1-C4, confrontation style) and batch script (`tools/score_reactions.mjs`) that scores all logged allyship reactions via the study's chat.php proxy (or a direct OpenAI API key) after data collection - for both experimental conditions uniformly. Exports `scores_all.csv` and `scores_first_last.csv` (first/last situation per participant, per request of the study team); preliminary score aggregation (mean of C1-C4 for types A/C, else 0) is to be confirmed with the study team. Runtime behavior of the app is unchanged.
 

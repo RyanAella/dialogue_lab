@@ -1,0 +1,45 @@
+name: Scoring worker
+
+# Pings the score_worker.php on kite2 every hour so unscored allyship
+# reactions get scored automatically (post-hoc, see
+# documentations/score_worker.php.example and study-operations.md).
+#
+# One-time setup: add the repository secret DL_SCORING_TOKEN
+# (Settings -> Secrets and variables -> Actions) with the same scoring
+# token that is set in score_worker.php on the server.
+#
+# Notes:
+# - GitHub scheduled workflows only run on the default branch and can be
+#   delayed a few minutes at busy times. Post-hoc scoring tolerates that.
+# - workflow_dispatch adds a "Run workflow" button in the Actions tab for
+#   manual test runs.
+
+on:
+  schedule:
+    - cron: "0 * * * *" # hourly, at the full hour
+  workflow_dispatch: {} # manual trigger from the Actions tab
+
+permissions: {}
+
+jobs:
+  ping-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger score worker on kite2
+        env:
+          WORKER_URL: "https://kite2.site/dialogue_lab/score_worker.php"
+          SCORING_TOKEN: ${{ secrets.DL_SCORING_TOKEN }}
+        run: |
+          echo "Pinging score worker..."
+          code=$(curl -sS -o /tmp/resp.json -w '%{http_code}' \
+            -H "X-Scoring-Token: ${SCORING_TOKEN}" \
+            "${WORKER_URL}")
+          echo "HTTP status: ${code}"
+          echo "Worker response:"
+          cat /tmp/resp.json
+          echo ""
+          if [ "${code}" != "200" ]; then
+            echo "::error::Score worker did not answer with 200. Check the response above (403 = wrong/missing secret or token mismatch on the server)."
+            exit 1
+          fi

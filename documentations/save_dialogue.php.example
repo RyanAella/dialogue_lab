@@ -173,66 +173,6 @@ if (($data['type'] ?? '') === 'transformation') {
     dl_save_exercise_record($data, 'transformation_' . $exerciseId . '_' . $vpPart . '_' . date('Y-m-d_H-i-s') . '.json');
 }
 
-// --- type: allyship-study-score (post-hoc scoring write-back) ---------
-// Scoring-token protected (header X-Scoring-Token, a separate token from
-// the admin token in delete_dialogue.php): merges post-hoc scores into
-// existing records of a session file (see tools/score_reactions.mjs).
-// It never creates sessions or records on its own; it only enriches
-// records that already exist, so the participant data itself stays untouchable.
-if (($data['type'] ?? '') === 'allyship-study-score') {
-    $scoringToken = 'XXXX'; // ← Insert your separate scoring token here (NOT the admin token)
-    if (($_SERVER['HTTP_X_SCORING_TOKEN'] ?? '') !== $scoringToken) {
-        http_response_code(403);
-        die(json_encode(['error' => 'Ungültiger Scoring-Token']));
-    }
-    foreach (['session_id', 'situation_id', 'score'] as $field) {
-        if (!isset($data[$field])) {
-            http_response_code(400);
-            die(json_encode(['error' => 'Fehlendes Pflichtfeld: ' . $field]));
-        }
-    }
-    $sessionId = dl_sanitize_id($data['session_id']);
-    $situationId = dl_sanitize_id($data['situation_id']);
-    $sessionFile = __DIR__ . '/dialogue_logs/study_' . $sessionId . '.json';
-    if (!is_file($sessionFile)) {
-        http_response_code(404);
-        die(json_encode(['error' => 'Session nicht gefunden: ' . $sessionId]));
-    }
-    $session = json_decode((string) file_get_contents($sessionFile), true) ?: [];
-    $updated = false;
-    foreach ($session['records'] ?? [] as $i => $r) {
-        if (($r['situation_id'] ?? null) === $situationId) {
-            $session['records'][$i]['score'] = (float) $data['score'];
-            $session['records'][$i]['reaktionstyp'] = $data['reaktionstyp'] ?? null;
-            foreach (['c1', 'c2', 'c3', 'c4'] as $c) {
-                $session['records'][$i][$c] = (($data[$c] ?? null) === null) ? null : (int) $data[$c];
-            }
-            $session['records'][$i]['konfrontationsstil'] = $data['konfrontationsstil'] ?? null;
-            $session['records'][$i]['bemerkung'] = (string) ($data['bemerkung'] ?? '');
-            $session['records'][$i]['scored_at'] = date('c');
-            $updated = true;
-            break;
-        }
-    }
-    if (!$updated) {
-        http_response_code(404);
-        die(json_encode(['error' => 'Reaktion nicht gefunden: ' . $situationId]));
-    }
-    $session['last_scored_at'] = date('c');
-    if (file_put_contents($sessionFile, json_encode($session, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX) === false) {
-        http_response_code(500);
-        die(json_encode(['error' => 'Kann Daten nicht speichern']));
-    }
-    echo json_encode([
-        'success' => true,
-        'session_id' => $sessionId,
-        'situation_id' => $situationId,
-        'score' => (float) $data['score'],
-        'scoredAt' => date('c'),
-    ]);
-    exit;
-}
-
 // --- type: allyship-study (single-response study flow) --------------
 // One accumulating session file per participant: study_{vp_id}.json
 // Every completed situation is appended immediately (crash-safe), but

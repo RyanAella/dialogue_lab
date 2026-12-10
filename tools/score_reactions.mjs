@@ -1,24 +1,21 @@
 #!/usr/bin/env node
 /**
- * Post-hoc reaction scoring for the allyship-bystander study.
+ * Post-hoc reaction scoring for the allyship-bystander study (local batch tool).
  *
- * Reads session JSON files (as saved by save_dialogue.php on kite2), sends every
- * allyship reaction through the scoring prompt (prompts/survey/scoring_prompt.txt)
- * and writes two CSV exports:
+ * NOTE: The server-side score_worker.php handles scoring automatically (cron).
+ * This script is the local fallback: it reads a folder of downloaded session
+ * JSON files and writes two CSV exports for offline analysis:
  *
  *   scores_all.csv          - one row per scored reaction (all groups, all positions)
  *   scores_first_last.csv   - only the first and last situation per session (Julie)
+ *
+ * It does NOT write anything back to the server.
  *
  * Provider (default): the study's own hardened proxy chat.php on kite2 - no API
  * key needed. Set SCORING_ENDPOINT and SCORING_ORIGIN to override. The proxy
  * enforces its model whitelist (gpt-4o) and rate limits.
  * Provider (fallback): if OPENAI_API_KEY is set, the script calls
  * api.openai.com directly (model via --model, default gpt-4o).
- *
- * Write-back: with --write-back and DL_SCORING_TOKEN set, every computed score is
- * also merged into the session file on the server via save_dialogue.php
- * (type "allyship-study-score", admin-token protected), so the server-side
- * study_*.json contains the score next to the reaction.
  *
  * IMPORTANT (methods): the aggregation from C1-C4 to a single `score` is
  * PRELIMINARY (mean of C1-C4 for reaction types A and C, only the Ansprache
@@ -27,8 +24,6 @@
  *
  * Usage:
  *   node tools/score_reactions.mjs <sessions-dir> [--model gpt-4o] [--out <outdir>]
- *   node tools/score_reactions.mjs <sessions-dir> --write-back   (needs DL_SCORING_TOKEN)
- *   OPENAI_API_KEY=sk-... node tools/score_reactions.mjs <sessions-dir> [...]
  *
  * sessions-dir: folder containing study_<vp>_<timestamp>.json session files.
  * A scoring cache (.scoring_cache.json in the out dir) makes re-runs cheap.
@@ -48,14 +43,13 @@ const SITUATION_BY_ID = new Map(SITUATIONS.situations.map(s => [s.id, s]));
 const args = process.argv.slice(2);
 const sessionsDir = args[0];
 if (!sessionsDir) {
-  console.error("Usage: node tools/score_reactions.mjs <sessions-dir> [--model <model>] [--out <outdir>] [--write-back]");
+  console.error("Usage: node tools/score_reactions.mjs <sessions-dir> [--model <model>] [--out <outdir>]");
   process.exit(1);
 }
 const getOpt = (name, fallback) => {
   const i = args.indexOf(name);
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
 };
-const hasFlag = name => args.includes(name);
 
 const USE_DIRECT = Boolean(process.env.OPENAI_API_KEY);
 const API_KEY = process.env.OPENAI_API_KEY || "";
@@ -64,19 +58,9 @@ const ENDPOINT = USE_DIRECT
   : (process.env.SCORING_ENDPOINT || "https://kite2.site/dialogue_lab/chat.php");
 const ORIGIN = process.env.SCORING_ORIGIN || "https://kite2.site";
 const MODEL = getOpt("--model", process.env.SCORING_MODEL || "gpt-4o");
-
-const WRITE_BACK = hasFlag("--write-back") || process.env.SCORING_WRITEBACK === "1";
-const SCORING_TOKEN = process.env.DL_SCORING_TOKEN || "";
-const SAVE_ENDPOINT = process.env.SAVE_ENDPOINT || "https://kite2.site/dialogue_lab/save_dialogue.php";
-if (WRITE_BACK && !SCORING_TOKEN) {
-  console.error("--write-back requires DL_SCORING_TOKEN (the save_dialogue.php scoring token).");
-  process.exit(1);
-}
-
 console.log(USE_DIRECT
   ? `Scoring via direct OpenAI API (${MODEL})`
   : `Scoring via chat.php proxy (${ENDPOINT}, model ${MODEL}, Origin: ${ORIGIN})`);
-console.log(WRITE_BACK ? `Write-back ON: merging scores into server session files via ${SAVE_ENDPOINT}` : "Write-back OFF (local CSV only)");
 
 const OUT_DIR = getOpt("--out", join(sessionsDir, "scores"));
 mkdirSync(OUT_DIR, { recursive: true });
@@ -167,40 +151,6 @@ async function callScoringApi(record) {
   throw new Error("unreachable");
 }
 
-async function writeBackScore(record, coded) {
-  // Merges the score into the server-side session file via save_dialogue.php
-  // (type "allyship-study-score"; requires the X-Scoring-Token).
-  const payload = {
-    type: "allyship-study-score",
-    session_id: record.session_id,
-    situation_id: record.situation_id,
-    score: coded.score,
-    reaktionstyp: coded.reaktionstyp,
-    c1: coded.c1, c2: coded.c2, c3: coded.c3, c4: coded.c4,
-    konfrontationsstil: coded.konfrontationsstil,
-    bemerkung: coded.bemerkung,
-  };
-  const maxAttempts = 3;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const res = await fetch(SAVE_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Origin": ORIGIN,             // origin allowlist (CLI sends none by default)
-        "X-Scoring-Token": SCORING_TOKEN,  // separate from the admin token
-      },
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) return;
-    if (attempt < maxAttempts && (res.status >= 500 || res.status === 429)) {
-      await new Promise(r => setTimeout(r, 2000 * attempt));
-      continue;
-    }
-    throw new Error(`Write-back ${res.status}: ${await res.text()}`);
-  }
-  throw new Error("unreachable");
-}
-
 // ---------------------------------------------------------------------------
 
 const csvEscape = v => {
@@ -214,7 +164,7 @@ async function main() {
   console.log(`Found ${files.length} session file(s) in ${sessionsDir}`);
 
   const rows = [];
-  let scored = 0, cached = 0, failed = 0, writtenBack = 0, writeBackFailed = 0;
+  let scored = 0, cached = 0, failed = 0;
 
   for (const file of files) {
     let records;
@@ -253,17 +203,6 @@ async function main() {
         }
       }
 
-      if (WRITE_BACK) {
-        try {
-          await writeBackScore(r, coded);
-          writtenBack++;
-          await new Promise(res => setTimeout(res, 300)); // be gentle to rate limits
-        } catch (err) {
-          console.error(`WRITE-BACK FAIL ${r.session_id} ${r.situation_id}: ${err.message}`);
-          writeBackFailed++;
-        }
-      }
-
       const sessionComplete = order.length > 0 && reactions.length === order.length;
       // "Last" = last situation the participant actually completed, not the planned
       // last one: dropouts would otherwise never get an is_last row.
@@ -289,7 +228,6 @@ async function main() {
   writeFileSync(join(OUT_DIR, "scores_first_last.csv"), toCsv([header, ...firstLast.map(r => header.map(h => r[h]))]));
 
   console.log(`Scored: ${scored}, from cache: ${cached}, failed: ${failed}`);
-  if (WRITE_BACK) console.log(`Written back to server: ${writtenBack}, write-back failures: ${writeBackFailed}`);
   console.log(`Written: ${join(OUT_DIR, "scores_all.csv")} (${rows.length} rows)`);
   console.log(`Written: ${join(OUT_DIR, "scores_first_last.csv")} (${firstLast.length} rows)`);
 }

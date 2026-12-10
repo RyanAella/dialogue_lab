@@ -1,0 +1,279 @@
+<?php
+// score_worker.php
+// Cron worker: automatically scores all unscored allyship reactions in
+// dialogue_logs/study_*.json (post-hoc, per scoring_prompt.txt).
+//
+// HOW IT RUNS:
+//   Pinged hourly by the GitHub Actions workflow (.github/workflows/
+//   scoring-worker.yml). HTTP access requires the scoring token
+//   (header X-Scoring-Token). A manual test run can be triggered with the
+//   "Run workflow" button in the GitHub Actions tab.
+//
+// INSTRUMENT FILES:
+//   The scoring prompt and the situations are fetched from the GitHub Pages
+//   deployment of this repository (they are already deployed there by
+//   deploy.yml, alongside the app). This means: changes to the prompt or
+//   situations flow into the worker automatically with the next deploy -
+//   no manual copies on this server. If a fetched file is missing, the
+//   run aborts with an ERROR log entry.
+//
+// WHAT IT DOES PER RUN:
+//   1. Scans all study_*.json session files
+//   2. Finds records without a 'score' field (allyship reactions only;
+//      knowledge-quiz answers are skipped)
+//   3. Scores them via the LLM API (scoring prompt, temperature 0)
+//   4. Merges score, reaktionstyp, c1-c4, konfrontationsstil, bemerkung,
+//      scored_at back into the session file (file lock per write)
+//   5. Stops after a time/number budget; the next run continues where it
+//      stopped - failed records are simply retried next run.
+//
+// SECURITY:
+//   - HTTP access requires the scoring token (constant-time compare)
+//   - The worker NEVER deletes or creates records; it only adds score
+//     fields to existing records
+//   - API key and tokens live server-side only
+
+date_default_timezone_set('Europe/Berlin');
+
+// =========================================================
+// 1. CONFIGURATION
+// =========================================================
+$scoringToken = 'XXXX'; // ← same scoring token as the GitHub secret DL_SCORING_TOKEN
+$apiKey       = 'XXXX'; // ← your LLM API key (same key as chat.php)
+$apiUrl       = 'https://api.openai.com/v1/chat/completions';
+$apiModel     = 'gpt-4o';           // must match the study instrument model
+$apiTimeout   = 30;                 // seconds per LLM call
+
+// Instrument files from the GitHub Pages deployment (deployed by deploy.yml)
+$scoringPromptUrl = 'https://ryanaella.github.io/dialogue_lab/prompts/survey/scoring_prompt.txt';
+$situationsUrl    = 'https://ryanaella.github.io/dialogue_lab/scenarios/survey/situations.json';
+
+$logsDir  = __DIR__ . '/dialogue_logs';
+$logFile  = $logsDir . '/score_worker.log';
+
+$maxScoresPerRun = 20;     // score at most N records per run (rest next run)
+$delayMicros     = 300000; // 0.3s pause between LLM calls
+$maxRunSeconds   = 50;     // stop before typical hosting timeouts
+
+// =========================================================
+// 2. MODE + AUTH
+// =========================================================
+$isCli = (PHP_SAPI === 'cli');
+if (!$isCli) {
+    header('Content-Type: application/json');
+    $given = $_SERVER['HTTP_X_SCORING_TOKEN'] ?? '';
+    if (!hash_equals((string) $scoringToken, (string) $given)) {
+        http_response_code(403);
+        die(json_encode(['error' => 'Ungültiger Scoring-Token']));
+    }
+}
+
+// =========================================================
+// 3. LOGGING (small append log, trimmed)
+// =========================================================
+function sw_log(string $msg): void {
+    global $logFile;
+    $line = '[' . date('c') . '] ' . $msg . PHP_EOL;
+    @file_put_contents($logFile, $line, FILE_APPEND | LOCK_EX);
+    // Keep the log small: trim to the last 200 lines occasionally
+    if (rand(1, 50) === 1 && is_file($logFile)) {
+        $lines = file($logFile, FILE_IGNORE_NEW_LINES);
+        if (is_array($lines) && count($lines) > 400) {
+            @file_put_contents($logFile, implode(PHP_EOL, array_slice($lines, -200)) . PHP_EOL, LOCK_EX);
+        }
+    }
+}
+
+// =========================================================
+// 4. FETCHING (instrument files from the Pages deployment)
+// =========================================================
+function sw_fetch(string $url): string {
+    $attempts = 3;
+    for ($a = 1; $a <= $attempts; $a++) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_TIMEOUT => 20,
+            CURLOPT_CONNECTTIMEOUT => 10,
+        ]);
+        $raw = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($status >= 200 && $status < 300 && is_string($raw) && $raw !== '') {
+            return $raw;
+        }
+        if ($a < $attempts) { sleep(2 * $a); }
+    }
+    return '';
+}
+
+// =========================================================
+// 5. SCORING PROMPT + SITUATIONS
+// =========================================================
+$promptTemplate = sw_fetch($scoringPromptUrl);
+if ($promptTemplate === '') {
+    sw_log('ERROR: scoring prompt could not be loaded from ' . $scoringPromptUrl);
+    exit(1);
+}
+$situationsRaw = json_decode(sw_fetch($situationsUrl), true);
+if (!is_array($situationsRaw)) {
+    sw_log('ERROR: situations.json could not be loaded from ' . $situationsUrl);
+    exit(1);
+}
+$situationById = [];
+foreach ($situationsRaw['situations'] ?? [] as $s) {
+    $situationById[$s['id']] = $s;
+}
+
+// =========================================================
+// 6. HELPERS (identical rules to tools/score_reactions.mjs)
+// =========================================================
+function sw_is_valid_level($v): bool {
+    return $v === -1 || $v === 0 || $v === 1 || $v === 2;
+}
+
+function sw_compute_score(string $typ, array $c) {
+    // PRELIMINARY aggregation - confirm with the study team before reporting.
+    if (($typ === 'A' || $typ === 'C')
+        && sw_is_valid_level($c['c1']) && sw_is_valid_level($c['c2'])
+        && sw_is_valid_level($c['c3']) && sw_is_valid_level($c['c4'])) {
+        return round(($c['c1'] + $c['c2'] + $c['c3'] + $c['c4']) / 4, 2);
+    }
+    return 0;
+}
+
+function sw_extract_json(string $text): ?array {
+    $decoded = json_decode($text, true);
+    if (is_array($decoded)) { return $decoded; }
+    if (preg_match('/\{[\s\S]*\}/', $text, $m)) {
+        $decoded = json_decode($m[0], true);
+        if (is_array($decoded)) { return $decoded; }
+    }
+    return null;
+}
+
+function sw_call_api(string $prompt): array {
+    global $apiUrl, $apiKey, $apiModel, $apiTimeout;
+    $attempts = 3;
+    $status = 0;
+    for ($a = 1; $a <= $attempts; $a++) {
+        $ch = curl_init($apiUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => $apiTimeout,
+            CURLOPT_HTTPHEADER => [
+                'Authorization: Bearer ' . $apiKey,
+                'Content-Type: application/json',
+            ],
+            CURLOPT_POSTFIELDS => json_encode([
+                'model' => $apiModel,
+                'temperature' => 0,
+                'messages' => [['role' => 'user', 'content' => $prompt]],
+            ]),
+        ]);
+        $raw = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($status >= 200 && $status < 300 && is_string($raw)) {
+            $data = json_decode($raw, true);
+            $parsed = sw_extract_json((string) ($data['choices'][0]['message']['content'] ?? ''));
+            if ($parsed !== null) { return $parsed; }
+        }
+        // Retry on 5xx / 429 / unparseable output
+        if ($a < $attempts) { usleep(2000000 * $a); }
+    }
+    throw new RuntimeException('API call failed (status ' . $status . ')');
+}
+
+// =========================================================
+// 7. MAIN: score everything unscored, within the budget
+// =========================================================
+$started = time();
+$scored = 0; $failed = 0; $sessionsSeen = 0;
+
+foreach (glob($logsDir . '/study_*.json') ?: [] as $sessionFile) {
+    if ($scored >= $maxScoresPerRun || (time() - $started) > $maxRunSeconds) { break; }
+    $sessionsSeen++;
+
+    $session = json_decode((string) file_get_contents($sessionFile), true);
+    if (!is_array($session)) { continue; }
+
+    $changed = false;
+    foreach ($session['records'] ?? [] as $i => $rec) {
+        if ($scored >= $maxScoresPerRun || (time() - $started) > $maxRunSeconds) { break 2; }
+
+        // Skip quiz answers and already scored / empty reactions
+        $category = $rec['category'] ?? null;
+        if ($category === null || $category === 'Wissensfrage') { continue; }
+        if (array_key_exists('score', $rec)) { continue; }
+        $response = trim((string) ($rec['response'] ?? ''));
+        if ($response === '') { continue; }
+
+        $situation = $situationById[$rec['situation_id'] ?? ''] ?? null;
+        if ($situation === null) {
+            sw_log("SKIP: unknown situation_id in {$sessionFile}");
+            continue;
+        }
+
+        $prompt = strtr($promptTemplate, [
+            '{{Kategorie}}' => (string) ($situation['category'] ?? ''),
+            '{{Situation}}' => (string) ($situation['text'] ?? ''),
+            '{{Reaktion der Vpn}}' => $response,
+        ]);
+
+        try {
+            $parsed = sw_call_api($prompt);
+            $typ = strtoupper((string) ($parsed['reaktionstyp'] ?? ''));
+            if (!in_array($typ, ['A', 'B', 'C', 'D', 'E'], true)) {
+                throw new RuntimeException('invalid reaktionstyp');
+            }
+            $lvl = function ($v) { return sw_is_valid_level($v) ? (int) $v : null; };
+            $coded = [
+                'reaktionstyp' => $typ,
+                'c1' => $lvl($parsed['c1'] ?? null),
+                'c2' => $lvl($parsed['c2'] ?? null),
+                'c3' => $lvl($parsed['c3'] ?? null),
+                'c4' => $lvl($parsed['c4'] ?? null),
+                'konfrontationsstil' => $parsed['konfrontationsstil'] ?? null,
+                'bemerkung' => (string) ($parsed['bemerkung'] ?? ''),
+            ];
+            $session['records'][$i]['score'] = sw_compute_score($typ, $coded);
+            $session['records'][$i]['reaktionstyp'] = $coded['reaktionstyp'];
+            $session['records'][$i]['c1'] = $coded['c1'];
+            $session['records'][$i]['c2'] = $coded['c2'];
+            $session['records'][$i]['c3'] = $coded['c3'];
+            $session['records'][$i]['c4'] = $coded['c4'];
+            $session['records'][$i]['konfrontationsstil'] = $coded['konfrontationsstil'];
+            $session['records'][$i]['bemerkung'] = $coded['bemerkung'];
+            $session['records'][$i]['scored_at'] = date('c');
+            $changed = true;
+            $scored++;
+        } catch (Throwable $e) {
+            $failed++;
+            sw_log("FAIL {$sessionFile} situation " . ($rec['situation_id'] ?? '?') . ': ' . $e->getMessage());
+        }
+
+        usleep($delayMicros);
+    }
+
+    if ($changed) {
+        $session['last_scored_at'] = date('c');
+        if (file_put_contents($sessionFile, json_encode($session, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX) === false) {
+            sw_log("ERROR: cannot write {$sessionFile}");
+            $failed++;
+        }
+    }
+}
+
+$summary = [
+    'success' => true,
+    'run_at' => date('c'),
+    'sessions_seen' => $sessionsSeen,
+    'scored' => $scored,
+    'failed' => $failed,
+    'budget_reached' => ($scored >= $maxScoresPerRun || (time() - $started) > $maxRunSeconds),
+];
+sw_log("RUN: scored={$scored} failed={$failed} sessions={$sessionsSeen}");
+echo $isCli ? json_encode($summary, JSON_PRETTY_PRINT) . PHP_EOL : json_encode($summary);
