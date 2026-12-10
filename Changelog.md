@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **Score write-back:** The post-hoc scoring script (`tools/score_reactions.mjs`) can merge computed scores directly into the server-side session files on kite2 via a new admin-token-protected `allyship-study-score` branch in `save_dialogue.php` (template updated in `documentations/save_dialogue.php.example`), so each `study_*.json` record carries its score next to the reaction.
+
+- **Post-hoc reaction scoring:** New scoring prompt (`prompts/survey/scoring_prompt.txt`, JSON-only output: reaction type A-E, criteria C1-C4, confrontation style) and batch script (`tools/score_reactions.mjs`) that scores all logged allyship reactions via the study's chat.php proxy (or a direct OpenAI API key) after data collection - for both experimental conditions uniformly. Exports `scores_all.csv` and `scores_first_last.csv` (first/last situation per participant, per request of the study team); preliminary score aggregation (mean of C1-C4 for types A/C, else 0) is to be confirmed with the study team. Runtime behavior of the app is unchanged.
+
 - **Allyship study flow:** Welcome screen with a start button before the first situation; each situation is rendered on its own screen with an explicit continue button after the feedback; sticky progress bar visible on all screens; condition-specific completion texts (control group vs. study group).
 - **Session-based study logging:** One session file per run (`study_<vp_id>_<timestamp>.json`) containing vp id, condition, randomized situation order and one record per situation (response, feedback, Berlin local timestamps); the study branch of `save_dialogue.php` upserts the session file on every submit.
 - **Control group knowledge quiz:** The `practice` condition now runs a 12-question general knowledge quiz (fixed order per instrument specification, wording taken verbatim from the quiz specification) instead of the allyship situations; questions are loaded from `scenarios/survey/knowledge_questions.json`, logged with the same session envelope (category "Wissensfrage").
@@ -20,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Deployment:** The `allyship-bystander` edition is now built directly from `main` (like all other editions) instead of fetching the thesis branch during the build; thesis changes go live with the merge to `main`. The thesis branch has been removed; instrument freezes are documented via release tags on `main`.
 
 ### Fixed
+
+- **Backend condition whitelist:** `save_dialogue.php` now accepts the condition `study-nofeedback` (previously logged as `unknown`, which would have silently mislabelled all no-feedback sessions); template updated in `documentations/save_dialogue.php.example` and must be applied to the live file on kite2.
 
 - **Study screen scrolling:** Every new screen (including the feedback screen) now starts at the top of the main container instead of keeping the previous scroll position.
 - **Study flow access:** Removed the test-only `?study=1` URL parameter that started the study flow outside the allyship edition.
