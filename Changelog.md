@@ -26,6 +26,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Control group knowledge quiz:** The `practice` condition now runs a 12-question general knowledge quiz (fixed order per instrument specification, wording taken verbatim from the quiz specification) instead of the allyship situations; questions are loaded from `scenarios/survey/knowledge_questions.json`, logged with the same session envelope (category "Wissensfrage").
 - **No-feedback experimental condition:** New condition `study-nofeedback` runs the same allyship situations without LLM feedback (own completion text), isolating the feedback effect against the `study` condition; the experimental group now covers two conditions, the control group one.
 
+### Fixed
+
+- **stats.php CORS headers:** The first stats.php template lacked the CORS allowlist block (known from delete_dialogue.php), so browser calls from the GitHub Pages app were blocked before reaching the server. The template now mirrors delete_dialogue.php (same allowed origins, X-Admin-Token header exposure, OPTIONS preflight handling).
+
 ### Changed
 - Edition detection is now injected at build time by the deployment workflow (edition marker script replacing the `<!-- DIALOGUE_LAB_DEPLOY -->` placeholder) instead of runtime URL path sniffing; new editions only require a workflow entry and an `EDITIONS` map entry.
 - **Deployment:** The `allyship-bystander` edition is now built directly from `main` (like all other editions) instead of fetching the thesis branch during the build; thesis changes go live with the merge to `main`. The thesis branch has been removed; instrument freezes are documented via release tags on `main`.
