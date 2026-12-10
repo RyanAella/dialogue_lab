@@ -31,6 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **stats.php CORS headers:** The first stats.php template lacked the CORS allowlist block (known from delete_dialogue.php), so browser calls from the GitHub Pages app were blocked before reaching the server. The template now mirrors delete_dialogue.php (same allowed origins, X-Admin-Token header exposure, OPTIONS preflight handling).
 
 ### Changed
+
+- **Sharper Typ-E definition (feedback + scoring prompt):** Reactions that support the discriminating person (e.g. „Er hat doch recht ) or downplay/deny the discrimination now explicitly count as Typ E. The feedback prompt no longer forces two strengths for Typ E (the forced strengths previously produced praise as if the person had confronted the discriminator); the freed space goes to the example formulation. S16 wording updated to the post-pretest version („Turnschuhe).
 - Edition detection is now injected at build time by the deployment workflow (edition marker script replacing the `<!-- DIALOGUE_LAB_DEPLOY -->` placeholder) instead of runtime URL path sniffing; new editions only require a workflow entry and an `EDITIONS` map entry.
 - **Deployment:** The `allyship-bystander` edition is now built directly from `main` (like all other editions) instead of fetching the thesis branch during the build; thesis changes go live with the merge to `main`. The thesis branch has been removed; instrument freezes are documented via release tags on `main`.
 
