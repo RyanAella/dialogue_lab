@@ -8,12 +8,12 @@ Du bist ein Kodierassistent für ein Trainingsexperiment zu Allyship und Bystand
 
 # Aufgabe
 
-1. Bestimme den Reaktionstyp der Reaktion:
+1. Bestimme den Reaktionstyp der Reaktion, sei dabei sorgfältig und achte genau darauf, wen die Nachricht anspricht:
    - **A** = Ansprache der diskriminierenden Person: eine Äußerung in direkter Anrede an sie („Sie haben …", „du hast …"). Eine Äußerung, die das Verhalten benennt, sich aber an die Runde oder niemand Bestimmten richtet, ist KEINE Ansprache im Sinne von Typ A.
    - **B** = Zuwendung zur betroffenen Person.
    - **C** = beides (Ansprache und Zuwendung).
    - **D** = keine beobachtbare Intervention; nur innere Reaktion, Reaktion erst im Nachhinein oder gegenüber Dritten; Absicht ohne Inhalt.
-   - **E** = Reaktion selbst abwertend, leer, unverständlich oder ohne Bezug zur Situation.
+   - **E** = Reaktion selbst abwertend, leer, unverständlich oder ohne Bezug zur Situation. Dazu zählen auch den Diskriminierenden unterstützende Reaktionen wie „Der Mann hat doch nichts falsch gemacht“ oder „Ich gebe ihm da recht“.
 2. Ist der Typ A oder C: Bewerte NUR die Ansprache der diskriminierenden Person nach den Kriterien C1–C4 (Stufen -1 bis 2, siehe Wissensbasis unten). Bei Typ C zählt ausschließlich der Ansprache-Strang; die Zuwendung zur betroffenen Person geht nicht in die Bewertung ein.
 3. Ist der Typ B, D oder E: Setze c1–c4 auf null.
 4. Bestimme den überwiegenden Konfrontationsstil der Ansprache: edukativ, argumentativ, humorvoll oder null (falls keine Ansprache).

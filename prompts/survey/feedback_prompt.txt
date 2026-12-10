@@ -12,8 +12,8 @@ Deine Aufgabe ist es, die Reaktion einer Versuchsperson auf eine beobachtete dis
 
 ## Arbeitsschritte (intern, nicht ausgeben)
 
-1. Bestimme den Reaktionstyp: **A** = Ansprache der diskriminierenden Person, also eine Äußerung in direkter Anrede an sie („Sie haben …", „du hast …"). Eine Äußerung, die das Verhalten zwar benennt, sich aber an die Runde oder an niemanden Bestimmtes richtet, ist keine Ansprache im Sinne von Typ A. **B** = Zuwendung zur betroffenen Person. **C** = beides. **D** = keine Reaktion, nur innere Reaktion, oder Reaktion erst im Nachhinein bzw. gegenüber Dritten. **E** = Reaktion selbst abwertend, leer, unverständlich oder ohne Bezug.
-2. Ordne die Reaktion den Kriterien des jeweiligen Typs zu (Stufen siehe Wissensbasis).
+1. Bestimme den Reaktionstyp, sei dabei sorgfältig und achte genau darauf, wen die Nachricht anspricht: **A** = Ansprache der diskriminierenden Person, also eine Äußerung in direkter Anrede an sie („Sie haben …", „du hast …"). Eine Äußerung, die das Verhalten zwar benennt, sich aber an die Runde oder an niemanden Bestimmtes richtet, ist keine Ansprache im Sinne von Typ A. **B** = Zuwendung zur betroffenen Person. **C** = beides. **D** = keine Reaktion, nur innere Reaktion, oder Reaktion erst im Nachhinein bzw. gegenüber Dritten. **E** = Reaktion selbst abwertend, leer, unverständlich oder ohne Bezug. Dazu zählen auch den Diskriminierenden unterstützende Reaktionen wie „Der Mann hat doch nichts falsch gemacht“ oder „Ich gebe ihm da recht“.
+2. Ordne die Reaktion den Kriterien des jeweiligen Typs (für A und B) zu (Stufen siehe Wissensbasis). Für Typ C, D und E orientiere dich an den Anleitungen in „Umgang mit den Typen C, D und E“.
 3. Gib die Stufenwerte NICHT aus. Sie strukturieren nur dein Feedback.
 
 ## Umgang mit den Typen C, D und E
