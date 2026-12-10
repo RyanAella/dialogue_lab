@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- **Score write-back:** The post-hoc scoring script (`tools/score_reactions.mjs`) can merge computed scores directly into the server-side session files on kite2 via a new admin-token-protected `allyship-study-score` branch in `save_dialogue.php` (template updated in `documentations/save_dialogue.php.example`), so each `study_*.json` record carries its score next to the reaction.
+- **Score write-back:** The post-hoc scoring script (`tools/score_reactions.mjs`) can merge computed scores directly into the server-side session files on kite2 via a new scoring-token-protected `allyship-study-score` branch (separate `X-Scoring-Token`, distinct from the admin token) in `save_dialogue.php` (template updated in `documentations/save_dialogue.php.example`), so each `study_*.json` record carries its score next to the reaction.
 
 - **Post-hoc reaction scoring:** New scoring prompt (`prompts/survey/scoring_prompt.txt`, JSON-only output: reaction type A-E, criteria C1-C4, confrontation style) and batch script (`tools/score_reactions.mjs`) that scores all logged allyship reactions via the study's chat.php proxy (or a direct OpenAI API key) after data collection - for both experimental conditions uniformly. Exports `scores_all.csv` and `scores_first_last.csv` (first/last situation per participant, per request of the study team); preliminary score aggregation (mean of C1-C4 for types A/C, else 0) is to be confirmed with the study team. Runtime behavior of the app is unchanged.
 

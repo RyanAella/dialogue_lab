@@ -15,7 +15,7 @@
  * Provider (fallback): if OPENAI_API_KEY is set, the script calls
  * api.openai.com directly (model via --model, default gpt-4o).
  *
- * Write-back: with --write-back and DL_ADMIN_TOKEN set, every computed score is
+ * Write-back: with --write-back and DL_SCORING_TOKEN set, every computed score is
  * also merged into the session file on the server via save_dialogue.php
  * (type "allyship-study-score", admin-token protected), so the server-side
  * study_*.json contains the score next to the reaction.
@@ -27,7 +27,7 @@
  *
  * Usage:
  *   node tools/score_reactions.mjs <sessions-dir> [--model gpt-4o] [--out <outdir>]
- *   node tools/score_reactions.mjs <sessions-dir> --write-back   (needs DL_ADMIN_TOKEN)
+ *   node tools/score_reactions.mjs <sessions-dir> --write-back   (needs DL_SCORING_TOKEN)
  *   OPENAI_API_KEY=sk-... node tools/score_reactions.mjs <sessions-dir> [...]
  *
  * sessions-dir: folder containing study_<vp>_<timestamp>.json session files.
@@ -66,10 +66,10 @@ const ORIGIN = process.env.SCORING_ORIGIN || "https://kite2.site";
 const MODEL = getOpt("--model", process.env.SCORING_MODEL || "gpt-4o");
 
 const WRITE_BACK = hasFlag("--write-back") || process.env.SCORING_WRITEBACK === "1";
-const ADMIN_TOKEN = process.env.DL_ADMIN_TOKEN || "";
+const SCORING_TOKEN = process.env.DL_SCORING_TOKEN || "";
 const SAVE_ENDPOINT = process.env.SAVE_ENDPOINT || "https://kite2.site/dialogue_lab/save_dialogue.php";
-if (WRITE_BACK && !ADMIN_TOKEN) {
-  console.error("--write-back requires DL_ADMIN_TOKEN (the save_dialogue.php admin token).");
+if (WRITE_BACK && !SCORING_TOKEN) {
+  console.error("--write-back requires DL_SCORING_TOKEN (the save_dialogue.php scoring token).");
   process.exit(1);
 }
 
@@ -169,7 +169,7 @@ async function callScoringApi(record) {
 
 async function writeBackScore(record, coded) {
   // Merges the score into the server-side session file via save_dialogue.php
-  // (type "allyship-study-score"; requires the X-Admin-Token).
+  // (type "allyship-study-score"; requires the X-Scoring-Token).
   const payload = {
     type: "allyship-study-score",
     session_id: record.session_id,
@@ -187,7 +187,7 @@ async function writeBackScore(record, coded) {
       headers: {
         "Content-Type": "application/json",
         "Origin": ORIGIN,             // origin allowlist (CLI sends none by default)
-        "X-Admin-Token": ADMIN_TOKEN,  // same token model as delete_dialogue.php
+        "X-Scoring-Token": SCORING_TOKEN,  // separate from the admin token
       },
       body: JSON.stringify(payload),
     });

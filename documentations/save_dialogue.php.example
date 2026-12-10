@@ -174,16 +174,16 @@ if (($data['type'] ?? '') === 'transformation') {
 }
 
 // --- type: allyship-study-score (post-hoc scoring write-back) ---------
-// Admin-token protected (header X-Admin-Token, same token model as
-// delete_dialogue.php): merges post-hoc computed reaction scores into the
+// Scoring-token protected (header X-Scoring-Token, a separate token from
+// the admin token in delete_dialogue.php): merges post-hoc scores into
 // existing records of a session file (see tools/score_reactions.mjs).
 // It never creates sessions or records on its own; it only enriches
 // records that already exist, so the participant data itself stays untouchable.
 if (($data['type'] ?? '') === 'allyship-study-score') {
-    $adminToken = 'XXXX'; // ← Insert your admin token here (same as delete_dialogue.php)
-    if (($_SERVER['HTTP_X_ADMIN_TOKEN'] ?? '') !== $adminToken) {
+    $scoringToken = 'XXXX'; // ← Insert your separate scoring token here (NOT the admin token)
+    if (($_SERVER['HTTP_X_SCORING_TOKEN'] ?? '') !== $scoringToken) {
         http_response_code(403);
-        die(json_encode(['error' => 'Ungültiger Admin-Token']));
+        die(json_encode(['error' => 'Ungültiger Scoring-Token']));
     }
     foreach (['session_id', 'situation_id', 'score'] as $field) {
         if (!isset($data[$field])) {
