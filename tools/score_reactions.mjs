@@ -264,12 +264,16 @@ async function main() {
         }
       }
 
-      const isLast = position === order.length;
+      const sessionComplete = order.length > 0 && reactions.length === order.length;
+      // "Last" = last situation the participant actually completed, not the planned
+      // last one: dropouts would otherwise never get an is_last row.
+      const positions = reactions.map((rr, ri) => order.length ? order.indexOf(rr.situation_id) + 1 : ri + 1);
+      const isLast = position === Math.max(...positions);
       const isFirst = position === 1;
       rows.push({
         vp_id: r.vp_id, session_id: r.session_id, condition: r.condition,
         position, situation_id: r.situation_id,
-        is_first: isFirst ? 1 : 0, is_last: isLast ? 1 : 0,
+        is_first: isFirst ? 1 : 0, is_last: isLast ? 1 : 0, session_complete: sessionComplete ? 1 : 0,
         reaktionstyp: coded.reaktionstyp, c1: coded.c1, c2: coded.c2, c3: coded.c3, c4: coded.c4,
         konfrontationsstil: coded.konfrontationsstil, score: coded.score, bemerkung: coded.bemerkung,
         reaction: r.response, llm_feedback: r.evaluation || "",
