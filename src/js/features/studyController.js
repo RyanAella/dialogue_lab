@@ -276,7 +276,8 @@ async function handleSubmitResponse() {
     ? `<div id="allyship-feedback" class="mb-3 inline-flex items-center gap-2">
          <span class="bg-blue-50 border border-blue-100 text-blue-700 px-4 py-1.5 rounded-full text-xs font-medium">✓ Ihr Feedback</span>
        </div>
-       <div class="mb-2 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm text-slate-700 leading-loose">${evaluation}</div>`
+       <p class="mb-3 text-slate-600">Hier ist Ihr Feedback zu Ihrer Antwort. Bitte lesen Sie es sich aufmerksam durch.</p>
+       <div class="mb-2 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm text-slate-700 leading-loose whitespace-pre-line">${evaluation}</div>`
     : "";
 
   const nextIndex = StudyState.currentIndex + 1;
@@ -510,7 +511,14 @@ async function startAllyshipFlow(base) {
     : "Du bist ein Feedbackgeber für Übungen zu Allyship und Bystander-Intervention.";
 
   // Welcome screen first; the first situation starts on its own screen after the start button.
-  renderScreen(STUDY_CONFIG.WELCOME_HTML);
+  // AI disclosure on the welcome screen: only in the feedback condition,
+  // appended to the end of the second paragraph, before the first answer.
+  const welcomeHtml = StudyState.condition === STUDY_CONFIG.CONDITIONS.STUDY
+    ? STUDY_CONFIG.WELCOME_HTML.replace(
+        "was Sie in dieser Situation sagen würden.</p>",
+        "was Sie in dieser Situation sagen würden. Nach jeder Ihrer Antworten erhalten Sie Rückmeldung, die von einer KI erstellt wird.</p>")
+    : STUDY_CONFIG.WELCOME_HTML;
+  renderScreen(welcomeHtml);
   document.getElementById("allyship-start")?.addEventListener("click", () => {
     renderSituation(0);
   });
