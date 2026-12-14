@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- **Feedback intro line, AI disclosure, paragraph rendering:** Each feedback screen now introduces the feedback with a short instruction to read it carefully. The welcome screen of the feedback condition appends the one-time disclosure that every answer receives AI-generated feedback to the end of its second paragraph (before the first answer); no-feedback and control conditions are unaffected. Feedback paragraphs now render as real paragraphs (whitespace-pre-line). UI-only change; logged data is unchanged.
+- **Feedback intro line and AI disclosure (replaces the badge):** The Ihr-Feedback badge above the feedback box is removed; each feedback screen now introduces the feedback with a short instruction to read it carefully. The welcome screen of the feedback condition appends the one-time disclosure that every answer receives AI-generated feedback to the end of its second paragraph (before the first answer); no-feedback and control conditions are unaffected. Feedback paragraphs now render as real paragraphs (whitespace-pre-line). UI-only change; logged data is unchanged.
 
 - **Live server statistics in the researcher menu:** The statistics button now shows the true server state (sessions by condition, complete vs. aborted, scored vs. unscored reactions, last activity) via a new read-only `stats.php` (admin-token protected, template in `documentations/stats.php.example`), instead of only local browser counters. Falls back to local data if the server is unreachable.
 

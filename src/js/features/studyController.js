@@ -273,9 +273,6 @@ async function handleSubmitResponse() {
 
   const thanks = `<p class="font-semibold text-slate-800 mb-5">Vielen Dank für Ihre Antwort.</p>`;
   const evalHtml = evaluation
-    ? `<div id="allyship-feedback" class="mb-3 inline-flex items-center gap-2">
-         <span class="bg-blue-50 border border-blue-100 text-blue-700 px-4 py-1.5 rounded-full text-xs font-medium">✓ Ihr Feedback</span>
-       </div>
        <p class="mb-3 text-slate-600">Hier ist Ihr Feedback zu Ihrer Antwort. Bitte lesen Sie es sich aufmerksam durch.</p>
        <div class="mb-2 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm text-slate-700 leading-loose whitespace-pre-line">${evaluation}</div>`
     : "";
