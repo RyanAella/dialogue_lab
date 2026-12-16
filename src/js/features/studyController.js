@@ -37,6 +37,7 @@ const STUDY_CONFIG = {
   DEFAULT_CONDITION: "practice",
   ID_PATTERN: /^[A-Za-z0-9\-_]{3,64}$/,
   MIN_RESPONSE_LENGTH: 2,
+  COMPLETION_CODE_PREFIX: "AL",
 
   WELCOME_HTML: `
     <h1 class="text-2xl md:text-3xl font-bold text-slate-800 mb-6">Herzlich Willkommen!</h1>
@@ -98,6 +99,7 @@ const STUDY_CONFIG = {
 const StudyState = {
   vpId: null,
   sessionId: null,
+  completionCode: null,
   condition: STUDY_CONFIG.DEFAULT_CONDITION,
   conditionFallback: false,
   situations: [],
@@ -170,6 +172,53 @@ function hideLabUI() {
   // (html/body) instead of the container, which shifts content the same way.
   document.documentElement.style.scrollbarGutter = "stable";
   document.body.style.overflowY = "scroll";
+}
+
+// Completion code, same scheme as cyberball: prefix + 5 characters
+// from a confusion-safe alphabet (no I, O, 0, 1). Generated once per
+// session when the completion screen is shown.
+function generateCompletionCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 5; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return STUDY_CONFIG.COMPLETION_CODE_PREFIX + "-" + code;
+}
+
+function completionCodeHtml(code) {
+  return `
+    <div class="mt-8 p-6 bg-blue-50 border border-blue-200 rounded-2xl text-center">
+      <p class="text-slate-600 mb-2">Ihr Bestätigungscode:</p>
+      <p class="text-2xl font-bold tracking-widest text-slate-800 mb-3">${code}</p>
+      <button type="button"
+        class="mb-3 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-all active:scale-95"
+        onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent.trim()).then(()=>{this.textContent=String.fromCharCode(75,111,112,105,101,114,116,32,8730)}).catch(()=>{this.textContent=String.fromCharCode(75,111,112,105,101,114,101,110,32,110,105,99,104,116,32,109,246,103,108,105,99,104)})">Code kopieren</button>
+      <p class="text-sm text-slate-600">Bitte notieren Sie sich den Code oder kopieren Sie ihn in die Zwischenablage – Sie benötigen ihn noch im Fragebogen.</p>
+    </div>`;
+}
+
+// Logs the completion code so codes entered in the questionnaire can be
+// verified against the backend records (same envelope as the other logs).
+async function logCompletion(code) {
+  const payload = {
+    type: "allyship-completion",
+    vp_id: StudyState.vpId,
+    session_id: StudyState.sessionId,
+    condition: StudyState.condition,
+    condition_fallback: StudyState.conditionFallback,
+    completion_code: code,
+    timestamp: new Date().toLocaleString("sv-SE", { timeZone: "Europe/Berlin" }),
+  };
+  try {
+    await fetch(APP_CONFIG.DATALOGGER_BACKEND, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch (error) {
+    console.error("Completion code logging failed:", error);
+  }
 }
 
 function renderScreen(html, opts = {}) {
@@ -294,7 +343,9 @@ async function handleSubmitResponse() {
     const completionHtml = StudyState.condition === STUDY_CONFIG.CONDITIONS.STUDY
       ? STUDY_CONFIG.COMPLETION_STUDY_HTML
       : STUDY_CONFIG.COMPLETION_NOFEEDBACK_HTML;
-    renderScreen(thanks + evalHtml + `<div class="my-10 border-t border-slate-100"></div>` + completionHtml, { progress: situationProgressHtml() });
+    StudyState.completionCode = StudyState.completionCode || generateCompletionCode();
+    logCompletion(StudyState.completionCode);
+    renderScreen(thanks + evalHtml + `<div class="my-10 border-t border-slate-100"></div>` + completionHtml + completionCodeHtml(StudyState.completionCode), { progress: situationProgressHtml() });
   }
 
   // Every new screen (including the feedback screen) starts at the top.
@@ -366,7 +417,9 @@ async function handleSubmitKnowledgeResponse() {
     );
     document.getElementById("allyship-next").addEventListener("click", () => renderQuestion(nextIndex));
   } else {
-    renderScreen(thanks + `<div class="my-10 border-t border-slate-100"></div>` + STUDY_CONFIG.COMPLETION_HTML, { progress: questionProgressHtml() });
+    StudyState.completionCode = StudyState.completionCode || generateCompletionCode();
+    logCompletion(StudyState.completionCode);
+    renderScreen(thanks + `<div class="my-10 border-t border-slate-100"></div>` + STUDY_CONFIG.COMPLETION_HTML + completionCodeHtml(StudyState.completionCode), { progress: questionProgressHtml() });
   }
 
   document.querySelector(".chat-main-container")?.scrollTo({ top: 0 });
