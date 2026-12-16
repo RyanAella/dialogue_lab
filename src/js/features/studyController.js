@@ -39,7 +39,7 @@ const STUDY_CONFIG = {
   MIN_RESPONSE_LENGTH: 2,
 
   WELCOME_HTML: `
-    <h1 class="text-2xl md:text-3xl font-bold text-slate-800 mb-6">Herzlich willkommen zum Situationstraining!</h1>
+    <h1 class="text-2xl md:text-3xl font-bold text-slate-800 mb-6">Herzlich Willkommen!</h1>
     <p class="text-slate-600 leading-relaxed mb-4">Im Folgenden werden Sie verschiedene Alltagssituationen lesen.
     Stellen Sie sich jeweils vor, dass Sie selbst Teil der Situation sind und das Geschehen beobachten.</p>
     <p class="text-slate-600 leading-relaxed mb-4">Bitte lesen Sie jede Situation aufmerksam durch und formulieren
@@ -52,7 +52,7 @@ const STUDY_CONFIG = {
     </button>`,
 
   WELCOME_CONTROL_HTML: `
-    <h1 class="text-2xl md:text-3xl font-bold text-slate-800 mb-6">Herzlich willkommen zur Bearbeitung!</h1>
+    <h1 class="text-2xl md:text-3xl font-bold text-slate-800 mb-6">Herzlich Willkommen!</h1>
     <p class="text-slate-600 leading-relaxed mb-4">Sie werden nun ein paar Fragen zu allgemeinem Wissen
     beantworten. Es kommt nicht darauf an, alles genau zu wissen: Schreiben Sie so gut es geht,
     wie Sie es sich erklären. Bitte nutzen Sie keine Hilfsmittel.</p>

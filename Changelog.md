@@ -36,6 +36,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **Welcome screens unified:** the heading is now just Herzlich Willkommen! in all conditions (previously condition-specific suffixes).
+
 - **Scoring prompt aligned with the updated feedback prompt (Rebecca, 10.12.2026):** Typ determination now requires careful attention to whom the message addresses; Typ E explicitly includes reactions supporting the discriminating person, mirroring the feedback-prompt revision so feedback and post-hoc coding use the same Typ definitions. Criteria assignment is already limited to Typs A/C (Ansprache-Strang) in this prompt, so no further change was needed.
 - **Feedback prompt updated (study team decision):** Typ E now explicitly includes nonsense answers (gibberish, meaningless character sequences); output point 3 (two strengths) has an exception for Typ E and nonsense answers (state factually that no evaluable reaction was given, use the space for the example formulation). Fixes invented strengths on nonsense input.
 
