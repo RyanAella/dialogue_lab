@@ -175,6 +175,9 @@ function hideLabUI() {
 }
 
 function renderScreen(html, opts = {}) {
+  // Unhide the app shell once the study flow renders its first screen
+  // (see boot rules in index.html; only relevant in allyship mode).
+  document.body.classList.add("app-ready");
   const main = document.querySelector(".chat-main-container");
   main.innerHTML = `
     <div class="w-full max-w-3xl mx-auto px-8 md:px-14">

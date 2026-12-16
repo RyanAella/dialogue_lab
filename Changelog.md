@@ -30,6 +30,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **Allyship edition: no more flash of the full app on load.** The static Gesprächstraining shell was visible until the study flow rendered its first screen (after module load and scenario/prompt fetches). In allyship mode the shell now stays hidden during boot and a neutral loader is shown instead; both are removed the moment the study UI renders. Other editions are unaffected.
+
 - **stats.php CORS headers:** The first stats.php template lacked the CORS allowlist block (known from delete_dialogue.php), so browser calls from the GitHub Pages app were blocked before reaching the server. The template now mirrors delete_dialogue.php (same allowed origins, X-Admin-Token header exposure, OPTIONS preflight handling).
 
 ### Changed

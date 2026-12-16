@@ -119,6 +119,16 @@
       }
 
       /* Prevent scrollbar flickering while maintaining layout */
+      /* Allyship edition boot: hide the full-app shell until the study flow
+         has rendered its first screen; show a neutral loader instead.
+         body.app-ready is set by renderScreen() in studyController.js. */
+      html.mode-allyship body:not(.app-ready) > *:not(#boot-loader) {
+        visibility: hidden;
+      }
+      html.mode-allyship body:not(.app-ready) #boot-loader {
+        display: flex;
+      }
+
       .chat-main-container {
         scrollbar-gutter: stable;
       }
@@ -145,6 +155,9 @@
   </head>
 
   <body class="flex flex-col lg:flex-row h-[100dvh] bg-gray-50 overflow-hidden">
+    <div id="boot-loader" class="fixed inset-0 z-[100] hidden items-center justify-center bg-gray-50">
+      <p class="text-slate-400 text-sm animate-pulse">Wird geladen …</p>
+    </div>
     <header
       class="lg:hidden flex items-center justify-between bg-white/80 glass-effect border-b p-4 z-[40] w-full sticky top-0"
     >
