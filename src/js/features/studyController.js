@@ -80,21 +80,18 @@ const STUDY_CONFIG = {
 
   COMPLETION_HTML: `
     <p><strong>Sie haben die Aufgabe nun abgeschlossen.</strong></p>
-    <p>Bitte schließen Sie nun dieses Browserfenster und kehren zum
-    Fragebogen von vorher zurück. Dort werden Sie noch eine ähnliche Situation
-    wie bereits vor dem Quiz bearbeiten und weitere Fragen zu sich selbst beantworten.</p>`,
+    <p>Bitte schließen Sie nun diesen Tab und kehren zum Fragebogen zum Abschluss der Studie zurück.</p>
+`,
 
   COMPLETION_STUDY_HTML: `
     <p><strong>Sie haben die Übung nun abgeschlossen.</strong></p>
-    <p>Bitte schließen Sie nun dieses Browserfenster und kehren zum
-    Fragebogen von vorher zurück. Dort werden Sie noch eine letzte Situation
-    bearbeiten und weitere Fragen zu sich selbst beantworten.</p>`,
+    <p>Bitte schließen Sie nun diesen Tab und kehren zum Fragebogen zum Abschluss der Studie zurück.</p>
+`,
 
   COMPLETION_NOFEEDBACK_HTML: `
     <p><strong>Sie haben die Aufgabe nun abgeschlossen.</strong></p>
-    <p>Bitte schließen Sie nun dieses Browserfenster und kehren zum
-    Fragebogen von vorher zurück. Dort werden Sie noch eine letzte Situation
-    bearbeiten und weitere Fragen zu sich selbst beantworten.</p>`,
+    <p>Bitte schließen Sie nun diesen Tab und kehren zum Fragebogen zum Abschluss der Studie zurück.</p>
+`,
 };
 
 const StudyState = {
