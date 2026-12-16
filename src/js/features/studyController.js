@@ -56,8 +56,9 @@ const STUDY_CONFIG = {
     <p class="text-slate-600 leading-relaxed mb-4">Sie werden nun ein paar Fragen zu allgemeinem Wissen
     beantworten. Es kommt nicht darauf an, alles genau zu wissen: Schreiben Sie so gut es geht,
     wie Sie es sich erklären. Bitte nutzen Sie keine Hilfsmittel.</p>
-    <p class="text-slate-600 leading-relaxed mb-8">Schreiten Sie nun mit der ersten Frage fort und
+    <p class="text-slate-600 leading-relaxed mb-4">Schreiten Sie nun mit der ersten Frage fort und
     beantworten Sie die Fragen über die Texteingabe sorgfältig und in wenigen Sätzen.</p>
+    <p class="text-slate-600 leading-relaxed mb-8">Bitte schließen Sie den Tab nicht, bis die Studie abgeschlossen ist.</p>
     <button id="allyship-start" type="button"
       class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-xl font-bold text-sm shadow-lg transition-all active:scale-95">
       Bearbeitung starten
