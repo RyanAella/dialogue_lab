@@ -45,7 +45,7 @@ const STUDY_CONFIG = {
     <p class="text-slate-600 leading-relaxed mb-4">Bitte lesen Sie jede Situation aufmerksam durch und formulieren
     Sie anschließend in wörtlicher Rede, was Sie in dieser Situation sagen würden.</p>
     <p class="text-slate-600 leading-relaxed mb-8">Die Bearbeitung dauert etwa 15 bis 20 Minuten. Bitte schließen
-    Sie das Browserfenster nicht, bis die Studie abgeschlossen ist.</p>
+    Sie den Tab nicht, bis die Studie abgeschlossen ist.</p>
     <button id="allyship-start" type="button"
       class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-xl font-bold text-sm shadow-lg transition-all active:scale-95">
       Training starten
