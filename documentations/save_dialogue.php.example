@@ -173,6 +173,55 @@ if (($data['type'] ?? '') === 'transformation') {
     dl_save_exercise_record($data, 'transformation_' . $exerciseId . '_' . $vpPart . '_' . date('Y-m-d_H-i-s') . '.json');
 }
 
+// --- type: allyship-completion (final code of a finished session) ---
+// Writes the completion code into the existing session file so codes
+// entered in the questionnaire can be verified against the server data.
+if (($data['type'] ?? '') === 'allyship-completion') {
+    $required = ['vp_id', 'completion_code'];
+    foreach ($required as $field) {
+        if (!isset($data[$field]) || trim((string) $data[$field]) === '') {
+            http_response_code(400);
+            die(json_encode(['error' => 'Fehlendes Pflichtfeld: ' . $field]));
+        }
+    }
+    $vpId = dl_sanitize_id($data['vp_id']);
+    $sessionId = dl_sanitize_id($data['session_id'] ?? $vpId);
+    $sessionFile = __DIR__ . '/dialogue_logs/study_' . $sessionId . '.json';
+
+    // Load the existing session file; fall back to a minimal skeleton so the
+    // code is stored even if (unusually) no situation record arrived first.
+    $session = is_file($sessionFile)
+        ? (json_decode((string) file_get_contents($sessionFile), true) ?: [])
+        : [
+            'vp_id' => $vpId,
+            'session_id' => $sessionId,
+            'condition' => $data['condition'] ?? 'unknown',
+            'condition_fallback' => (bool) ($data['condition_fallback'] ?? false),
+            'situation_order' => $data['situation_order'] ?? [],
+            'started_at' => date('c'),
+            'records' => [],
+        ];
+
+    // Idempotent: a re-posted completion (e.g. page reload) overwrites the
+    // previous code instead of diverging from what the participant saw.
+    $session['completion_code'] = dl_sanitize_id($data['completion_code']);
+    $session['completed_at'] = date('c');
+
+    if (file_put_contents($sessionFile, json_encode($session, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX) === false) {
+        http_response_code(500);
+        die(json_encode(['error' => 'Kann Abschlusscode nicht speichern']));
+    }
+
+    echo json_encode([
+        'success' => true,
+        'message' => 'Abschlusscode erfolgreich gespeichert',
+        'vp_id' => $vpId,
+        'completion_code' => $session['completion_code'],
+        'savedAt' => date('c')
+    ]);
+    exit;
+}
+
 // --- type: allyship-study (single-response study flow) --------------
 // One accumulating session file per participant: study_{vp_id}.json
 // Every completed situation is appended immediately (crash-safe), but
