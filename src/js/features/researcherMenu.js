@@ -174,6 +174,31 @@ function hasResearcherToken() {
 }
 
 /**
+ * Downloads all data of one application part from the server.
+ * The backend (download_dialogues.php) filters by the part URL parameter:
+ *   part=allyship       -> study_*.json (Allyship-Studie)
+ *   part=simulation     -> legacy simulation logs
+ *   part=transformation -> legacy transformation logs
+ *   part=all / omitted  -> everything
+ * @param {string} part - one of: allyship, simulation, transformation, all
+ */
+function downloadServerData(part = 'all') {
+  const urlParams = new URLSearchParams(window.location.search);
+  const token = urlParams.get('token');
+  if (!token) {
+    alert('Kein Forscher-Token in der URL gefunden.');
+    return;
+  }
+  const backendUrl = DataLogger._backendEndpoint || APP_CONFIG.DATALOGGER_BACKEND;
+  if (!backendUrl) {
+    alert('Backend-Endpoint nicht konfiguriert.');
+    return;
+  }
+  const downloadEndpoint = backendUrl.replace('save_dialogue.php', 'download_dialogues.php');
+  window.location.href = `${downloadEndpoint}?token=${encodeURIComponent(token)}&part=${encodeURIComponent(part)}`;
+}
+
+/**
  * Creates the researcher menu UI element.
  */
 function createResearcherMenu() {
@@ -194,12 +219,26 @@ function createResearcherMenu() {
     </div>
     <div class="space-y-2">
       <button id="researcher-export-zip" class="w-full flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm transition-colors">
-        <span>📦</span> Alle als ZIP
+        <span>📦</span> Lokale Daten als ZIP
       </button>
       <button id="researcher-export-json" class="w-full flex items-center gap-2 bg-slate-700 hover:bg-slate-800 text-white px-3 py-2 rounded-lg text-sm transition-colors">
-        <span>📄</span> Alle als JSON
+        <span>📄</span> Lokale Daten als JSON
       </button>
+      <p class='text-[10px] text-blue-400 leading-tight px-1'>
+        Lokale Daten = nur die Konversationen dieses Browsers. Studiendaten bitte über den Server-Download beziehen.
+      </p>
       <div class="border-t border-blue-100 my-2"></div>
+      <label for='researcher-server-part' class='block text-[11px] font-semibold text-blue-700'>Server-Daten herunterladen:</label>
+      <select id='researcher-server-part' class='w-full border border-blue-200 rounded-lg px-2 py-1.5 text-sm bg-white'>
+        <option value='allyship'>Allyship-Studie</option>
+        <option value='simulation'>Simulation</option>
+        <option value='transformation'>Transformation</option>
+        <option value='all'>Alle Anwendungsteile</option>
+      </select>
+      <button id='researcher-server-download' class='w-full flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-sm transition-colors'>
+        <span>Server-Download starten</span>
+      </button>
+      <div class='border-t border-blue-100 my-2'></div>
       <button id="researcher-delete-server" class="w-full flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-sm transition-colors">
         <span>🗑️</span> Server-Daten löschen
       </button>
@@ -227,6 +266,11 @@ function createResearcherMenu() {
   
   document.getElementById('researcher-export-json')?.addEventListener('click', () => {
     DataLogger.exportAllAsJSON('dialogue_lab_researcher');
+  });
+
+  document.getElementById('researcher-server-download')?.addEventListener('click', () => {
+    const part = document.getElementById('researcher-server-part')?.value || 'all';
+    downloadServerData(part);
   });
 
   document.getElementById('researcher-delete-server')?.addEventListener('click', () => {
