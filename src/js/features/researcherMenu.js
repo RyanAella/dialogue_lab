@@ -111,8 +111,8 @@ async function deleteServerData() {
  * Minimal dialog that asks for the admin token.
  * Returns the token or null if cancelled/empty.
  */
-function promptAdminToken() {
-  const token = window.prompt('Admin-Token für Server-Löschung eingeben:');
+function promptAdminToken(label) {
+  const token = window.prompt(label || 'Admin-Token für Server-Löschung eingeben:');
   return token && token.trim() ? token.trim() : null;
 }
 
@@ -135,7 +135,7 @@ async function showResearcherStats() {
   }
   const statsEndpoint = backendUrl.replace('save_dialogue.php', 'stats.php');
 
-  const adminToken = promptAdminToken();
+  const adminToken = promptAdminToken('Admin-Token für Statistiken eingeben:');
   if (!adminToken) return; // dialog cancelled
 
   try {

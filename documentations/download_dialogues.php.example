@@ -1,0 +1,134 @@
+<?php
+// download_dialogues.php
+// Bulk download of dialogue logs for researchers (researcher token via GET).
+//
+// GET parameters:
+//   token  - researcher token (required, same token that opens the researcher menu)
+//   part   - allyship | simulation | transformation | all  (default: all)
+//
+// Output:
+//   - ZIP archive (one entry per session file) if the PHP zip extension is
+//     available (class ZipArchive exists)
+//   - otherwise a single JSON bundle:
+//     { "part": "...", "generated_at": "...", "file_count": N,
+//       "files": [ { "name": "study_VP01_...json", "data": { ...session... } } ] }
+//
+// The researcher menu's CSV button fetches the JSON bundle via format=json
+// and converts it in the browser, so the CORS headers below are required.
+
+// =========================================================
+// 1. SECURITY: CORS for Dialogue Lab (same allowlist as stats.php)
+// =========================================================
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$allowed_origins = [
+    "https://ryanaella.github.io",
+    "http://localhost",
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
+    "https://kite2.site"
+];
+if (in_array($origin, $allowed_origins, true)) {
+    header("Access-Control-Allow-Origin: " . $origin);
+} else {
+    // Allow all localhost/127.0.0.1 requests for development
+    if (strpos($origin, 'localhost') !== false || strpos($origin, '127.0.0.1') !== false) {
+        header("Access-Control-Allow-Origin: " . $origin);
+    }
+    // No wildcard fallback: this endpoint serves study data, so requests
+    // without a known Origin (e.g. plain curl) get no CORS headers.
+    // (curl downloads still work, they just never had CORS anyway.)
+}
+header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type, X-Researcher-Token");
+header("Access-Control-Max-Age: 86400");
+
+if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
+    http_response_code(200);
+    exit;
+}
+
+// =========================================================
+// 2. AUTH: researcher token (GET, timing-safe)
+// =========================================================
+$researcherToken = 'XXXX'; // ← same researcher token as in the app's researcher menu URL
+$receivedToken = (string) ($_GET['token'] ?? '');
+if ($receivedToken === '' || !hash_equals($researcherToken, $receivedToken)) {
+    header('Content-Type: application/json; charset=utf-8');
+    http_response_code(403);
+    die(json_encode(['error' => 'Ungültiger Forscher-Token']));
+}
+
+// =========================================================
+// 3. PART FILTER (contract: documentations/download-dialogues-parts.md)
+// =========================================================
+$part = (string) ($_GET['part'] ?? 'all');
+$allowedParts = ['allyship', 'simulation', 'transformation', 'all'];
+if (!in_array($part, $allowedParts, true)) {
+    $part = 'all'; // unknown values fall back to the full export
+}
+
+$logsDir = __DIR__ . '/dialogue_logs';
+
+$selected = []; // [ absolute path => file name ]
+foreach (glob($logsDir . '/*.json') ?: [] as $path) {
+    $name = basename($path);
+
+    if ($part === 'allyship') {
+        if (!str_starts_with($name, 'study_')) { continue; }
+    } elseif ($part === 'simulation' || $part === 'transformation') {
+        if (str_starts_with($name, 'study_')) { continue; }
+        $data = json_decode((string) file_get_contents($path), true);
+        if (!is_array($data)) { continue; } // unreadable: skip, never break the export
+        $mode = (string) ($data['metadata']['mode'] ?? '');
+        if ($mode !== strtoupper($part)) { continue; }
+    }
+    // part === 'all': include everything
+
+    $selected[$path] = $name;
+}
+
+$stamp = (new DateTime('now', new DateTimeZone('Europe/Berlin')))->format('Y-m-d_H-i-s');
+
+// =========================================================
+// 4a. OUTPUT: ZIP archive (preferred, one entry per session file)
+// =========================================================
+if (class_exists('ZipArchive')) {
+    $zipPath = tempnam(sys_get_temp_dir(), 'dl_export_');
+    $zip = new ZipArchive();
+    if ($zip->open($zipPath, ZipArchive::OVERWRITE) === true) {
+        foreach ($selected as $path => $name) {
+            $zip->addFile($path, $name);
+        }
+        $zip->close();
+
+        header('Content-Type: application/zip');
+        header('Content-Disposition: attachment; filename="dialogue_lab_export_' . $part . '_' . $stamp . '.zip"');
+        header('Content-Length: ' . (string) filesize($zipPath));
+        readfile($zipPath);
+        unlink($zipPath);
+        exit;
+    }
+    // ZIP could not be created (permissions?): fall through to JSON bundle.
+    if (file_exists($zipPath)) { unlink($zipPath); }
+}
+
+// =========================================================
+// 4b. FALLBACK OUTPUT: single JSON bundle (format=json)
+// =========================================================
+$files = [];
+foreach ($selected as $path => $name) {
+    $data = json_decode((string) file_get_contents($path), true);
+    if (!is_array($data)) { continue; }
+    $files[] = ['name' => $name, 'data' => $data];
+}
+
+$bundle = [
+    'part'         => $part,
+    'generated_at' => (new DateTime('now', new DateTimeZone('Europe/Berlin')))->format('Y-m-d H:i:s'),
+    'file_count'   => count($files),
+    'files'        => $files,
+];
+
+header('Content-Type: application/json; charset=utf-8');
+header('Content-Disposition: attachment; filename="dialogue_lab_export_' . $part . '_' . $stamp . '.json"');
+echo json_encode($bundle, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

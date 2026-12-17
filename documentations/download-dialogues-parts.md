@@ -2,6 +2,12 @@
 
 Stand: 17.12.2026 · Ziel: `download_dialogues.php` auf kite2.site (Rebecca übernimmt; Vibe greift nicht auf `backend/` zu)
 
+**Einsatzbereite Vorlage:** `documentations/download_dialogues.php.example`
+(researcher token via GET, timing-safe, CORS-Allowlist, part-Filter, Ausgabe als
+JSON-Bundle-Download). Der Code unten dient nur noch als Referenz fuer die
+Filter-Logik; die Vorlage gibt ein einziges JSON-Bundle aus, das das
+Forscher-Menue direkt als Download ausliefert bzw. per fetch einlesen kann.
+
 ## Hintergrund
 
 Das Forscher-Menü (Frontend, `src/js/features/researcherMenu.js`) hat jetzt eine
