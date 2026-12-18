@@ -120,6 +120,10 @@ function initParams() {
   const params = new URLSearchParams(window.location.search);
   const rawId = params.get(STUDY_CONFIG.PARAM_ID);
   const rawCondition = params.get(STUDY_CONFIG.PARAM_CONDITION);
+  // Legacy alias: links distributed before the rename may still say
+  // 'study-nofeedback'; map them to the new name instead of
+  // falling back to the default condition (wrong group assignment).
+  if (rawCondition === 'study-nofeedback') rawCondition = 'study-no';
 
   if (!rawId || !STUDY_CONFIG.ID_PATTERN.test(rawId)) return false;
   StudyState.vpId = rawId;
