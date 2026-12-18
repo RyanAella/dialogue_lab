@@ -8,7 +8,7 @@
 // the app instead of only their local browser data.
 //
 // Returns (JSON):
-//   sessions_total, by_condition (study / study-nofeedback / practice /
+//   sessions_total, by_condition (study / study-no / practice /
 //   unknown), sessions_complete / sessions_aborted, reactions_total,
 //   scored / unscored, last_activity
 
@@ -57,7 +57,7 @@ $logsDir = __DIR__ . '/dialogue_logs';
 
 $summary = [
     'sessions_total' => 0,
-    'by_condition' => ['study' => 0, 'study-nofeedback' => 0, 'practice' => 0, 'unknown' => 0],
+    'by_condition' => ['study' => 0, 'study-no' => 0, 'practice' => 0, 'unknown' => 0],
     'sessions_complete' => 0,
     'sessions_aborted' => 0,
     'reactions_total' => 0,

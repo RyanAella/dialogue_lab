@@ -236,7 +236,7 @@ if (($data['type'] ?? '') === 'allyship-study') {
     }
     $vpId = dl_sanitize_id($data['vp_id']);
     $situationId = dl_sanitize_id($data['situation_id']);
-    $condition = in_array($data['condition'] ?? '', ['study', 'study-nofeedback', 'practice'], true)
+    $condition = in_array($data['condition'] ?? '', ['study', 'study-no', 'practice'], true)
         ? $data['condition'] : 'unknown';
 
     // The record for this single situation

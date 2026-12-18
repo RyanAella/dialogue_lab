@@ -33,7 +33,7 @@ import sys
 # Version-Codes fuer die Studie (bei Bedarf hier anpassen)
 CONDITION_MAP = {
     "study": "01",
-    "study-nofeedback": "02",
+    "study-no": "02",
     "practice": "03",
     # Unbekannte Bedingungen landen als Klartext in der Spalte
 }

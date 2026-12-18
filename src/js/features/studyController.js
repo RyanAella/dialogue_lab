@@ -9,11 +9,11 @@
  * Flow per specification:
  *   Load:        greeting (fixed wording) -> situation 1
  *   Per answer:  study:          "Vielen Dank für Ihre Antwort." + LLM output
- *                study-nofeedback: "Vielen Dank für Ihre Antwort." (no LLM call)
+ *                study-no: "Vielen Dank für Ihre Antwort." (no LLM call)
  *   Then:        next situation (all situations, randomized order) or completion screen.
  *
  * Experimental group (allyship situations): conditions "study" (with LLM
- * feedback) and "study-nofeedback" (same flow, no feedback -> isolates the
+ * feedback) and "study-no" (same flow, no feedback -> isolates the
  * feedback effect). Control group ("practice"): knowledge quiz instead.
  * Practice / control condition: instead of the allyship situations, participants
  * work through general knowledge questions (scenarios/survey/knowledge_questions.json),
@@ -33,7 +33,7 @@ const STUDY_CONFIG = {
   EVAL_PROMPT_URL: "prompts/survey/feedback_prompt.txt",
   PARAM_ID: "id",
   PARAM_CONDITION: "mode",
-  CONDITIONS: { STUDY: "study", STUDY_NOFEEDBACK: "study-nofeedback", PRACTICE: "practice" },
+  CONDITIONS: { STUDY: "study", STUDY_NOFEEDBACK: "study-no", PRACTICE: "practice" },
   DEFAULT_CONDITION: "practice",
   ID_PATTERN: /^[A-Za-z0-9\-_]{3,64}$/,
   MIN_RESPONSE_LENGTH: 2,

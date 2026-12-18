@@ -151,7 +151,7 @@ async function showResearcherStats() {
     alert(`📊 Statistiken (Server, live):\n\n` +
       `Sessions gesamt: ${s.sessions_total ?? 0}\n` +
       `· Study (Feedback): ${bc.study ?? 0}\n` +
-      `· Study NoFeedback: ${bc['study-nofeedback'] ?? 0}\n` +
+      `· Study No: ${bc['study-no'] ?? 0}\n` +
       `· Übung: ${bc.practice ?? 0}\n` +
       `· Unbekannt: ${bc.unknown ?? 0}\n\n` +
       `Vollständig / abgebrochen: ${s.sessions_complete ?? 0} / ${s.sessions_aborted ?? 0}\n\n` +
